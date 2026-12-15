@@ -7,12 +7,19 @@
 if (!empty($on) && !empty($_SESSION['TourId'])
     && subFeatureAcl($acl, AclParticipants, 'pEntries') >= AclReadOnly) {
 
+    // Place du menu, réglée sur la page Paramètres (sauvegarde.php, lib/menu-position.php, fichier menu.local.json) : sous-menu
+    // de « Modules », ou dans la barre principale entre Participants et Qualification, comme un menu natif.
+    // Rien n'est modifié dans IANSEO : ce fichier réordonne seulement le tableau $ret que Common/Menu.php lui passe.
+    require_once __DIR__ . '/lib/menu-position.php';
+    $grEnHaut = eng_menu_position() === 'barre';
+
     // Même clé partout ('Greffe') : le premier élément est le titre du sous-menu.
     if (!isset($ret['MODS']['Greffe'])) $ret['MODS']['Greffe'][] = 'Greffe';
 
     if (subFeatureAcl($acl, AclParticipants, 'pEntries') >= AclReadWrite) {
         $ret['MODS']['Greffe'][] = 'Tarifs|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/tarifs.php';
         $ret['MODS']['Greffe'][] = 'Paiements|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/paiements.php';
+        if ($grEnHaut) $ret['MODS']['Greffe'][] = MENU_DIVIDER;   // groupes séparés, comme les menus natifs
     }
     $ret['MODS']['Greffe'][] = 'Éditions|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/editions.php';
     $ret['MODS']['Greffe'][] = 'Rapport - Bilan|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/reporting.php';
@@ -23,7 +30,8 @@ if (!empty($on) && !empty($_SESSION['TourId'])
         $ret['MODS']['Greffe'][] = 'Feuilles de marque|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/feuilles.php';
     }
     if (subFeatureAcl($acl, AclParticipants, 'pEntries') >= AclReadWrite) {
-        $ret['MODS']['Greffe'][] = 'Sauvegarde|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/sauvegarde.php';
+        if ($grEnHaut) $ret['MODS']['Greffe'][] = MENU_DIVIDER;
+        $ret['MODS']['Greffe'][] = 'Paramètres|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/sauvegarde.php';
     }
 
     // Administrateur seulement. Avec un module de comptes (AUTH), AclRoot ne
@@ -49,7 +57,8 @@ if (!empty($on) && !empty($_SESSION['TourId'])
                 . 'background:#f08c00;background:color-mix(in srgb,var(--text-warning,#ffc107) 60%,var(--text-danger,#dc3545));margin-left:5px;vertical-align:middle"></span>';
             $ret['MODS']['Greffe'][0] .= $grDot;
             // Titre « Modules » de la barre : un seul point, quel que soit le nombre de modules concernés.
-            if (isset($ret['MODS'][0]) && strpos($ret['MODS'][0], 'maj-dot') === false) {
+            // (Greffe dans la barre principale : le point est déjà sur son propre titre.)
+            if (!$grEnHaut && isset($ret['MODS'][0]) && strpos($ret['MODS'][0], 'maj-dot') === false) {
                 $ret['MODS'][0] .= '<span class="maj-dot" title="Mise à jour disponible pour un module" style="display:inline-block;width:8px;height:8px;border-radius:50%;'
                     . 'background:#f08c00;background:color-mix(in srgb,var(--text-warning,#ffc107) 60%,var(--text-danger,#dc3545));margin-left:4px;vertical-align:super"></span>';
             }
@@ -58,5 +67,22 @@ if (!empty($on) && !empty($_SESSION['TourId'])
             $grMaj .= '<img src="' . $CFG->ROOT_DIR . 'Modules/Custom/' . basename(__DIR__) . '/admin/update-check.php" alt="" width="1" height="1" style="position:absolute;opacity:0">';
         }
         $ret['MODS']['Greffe'][] = 'Mise à jour du module' . $grMaj . '|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/admin/update.php';
+    }
+
+    // Déplacement dans la barre principale : juste après Participants (avant Qualification) ; sans menu
+    // Participants (droits), avant Qualification ; à défaut, avant Modules.
+    if ($grEnHaut) {
+        $grMenu = $ret['MODS']['Greffe'];
+        unset($ret['MODS']['Greffe']);
+        $grAfter = isset($ret['PART']) ? 'PART' : null;
+        $grBefore = $grAfter ? null : (isset($ret['QUAL']) ? 'QUAL' : 'MODS');
+        $grNew = [];
+        foreach ($ret as $grK => $grV) {
+            if ($grK === $grBefore) $grNew['GREFFE'] = $grMenu;
+            $grNew[$grK] = $grV;
+            if ($grK === $grAfter) $grNew['GREFFE'] = $grMenu;
+        }
+        if (!isset($grNew['GREFFE'])) $grNew['GREFFE'] = $grMenu;
+        $ret = $grNew;
     }
 }

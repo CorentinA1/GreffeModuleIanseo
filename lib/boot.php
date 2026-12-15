@@ -191,7 +191,7 @@ function eng_scorecards_tab()
 /**
  * En-tête commun des pages : « GREFFE » suivi des onglets de navigation.
  *
- * Les onglets suivent les droits : Tarifs, Paiements et Sauvegarde demandent
+ * Les onglets suivent les droits : Tarifs, Paiements et Paramètres (sauvegarde.php) demandent
  * l'écriture sur les participants, Éditions et Reporting la lecture (comme menu.php) ;
  * Feuilles de marque n'apparaît que si ScoreKeeper est activé (eng_scorecards_tab()).
  *
@@ -212,7 +212,7 @@ function eng_nav($current)
         'editions'  => ['Éditions', true],
         'reporting' => ['Rapport - Bilan', true],
         'feuilles'  => ['Feuilles de marque', eng_scorecards_tab()],
-        'sauvegarde' => ['Sauvegarde', $write],
+        'sauvegarde' => ['Paramètres', $write],
     ];
     $h = '<style>
 html { scrollbar-gutter:stable; }
@@ -247,7 +247,7 @@ function eng_footer()
     global $ENG_ROOT;
     $write = hasFullACL(AclParticipants, 'pEntries', AclReadWrite);
     return '<p class="eng-foot">Module indépendant d\'IANSEO, sans garantie ni SAV : vérifiez les montants. <b>Sauvegardez les tarifs et paiements</b>'
-        . ($write ? ' (<a href="' . eng_h($ENG_ROOT . 'sauvegarde.php') . '">page Sauvegarde</a>)' : '')
+        . ($write ? ' (<a href="' . eng_h($ENG_ROOT . 'sauvegarde.php') . '">page Paramètres</a>)' : '')
         . ' : ils ne sont pas dans l\'export de la compétition. '
         . '<a href="https://github.com/CorentinA1/GreffeModuleIanseo/blob/main/docs/AVERTISSEMENT.md" target="_blank" rel="noopener">À lire avant d\'utiliser le module</a></p>';
 }

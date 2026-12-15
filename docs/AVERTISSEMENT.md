@@ -26,9 +26,9 @@ d'IANSEO ou du module.
 
 1. **Tarifs et paiements** : ils sont rangés dans deux tables propres au module (`EngagementConfig`,
    `EngagementPayments`), qui **ne sont pas dans l'export de compétition d'IANSEO**. Deux façons de les sauvegarder :
-   - **par compétition** : **Modules → Greffe → Sauvegarde**, deux fichiers `.json` : les **tarifs** et
+   - **par compétition** : **Modules → Greffe → Paramètres**, deux fichiers `.json` : les **tarifs** et
      l'**historique des paiements**. On les restaure, dans la même compétition ou sur un autre serveur, depuis la
-     même page (voir [Utilisation](UTILISATION.md#5-sauvegarde)) ;
+     même page (voir [Utilisation](UTILISATION.md#7-paramètres-modules--greffe--paramètres)) ;
    - **toutes les compétitions** : **Modules → Greffe → Mise à jour du module → Désinstaller le module →
      Télécharger une sauvegarde (.sql)** (administrateur ; le téléchargement ne désinstalle rien). On la restaure en
      l'important dans la base `ianseo` (phpMyAdmin par exemple).

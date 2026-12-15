@@ -8,7 +8,7 @@ critère de club (`club` : `all`, `org`, `other` ou `list`, et `clubs` : codes d
 la 1.3.0 vaut « tous les clubs ». Colonne `EcPayMethod` (mode de paiement proposé par défaut, `especes` au départ),
 ajoutée de la même façon par la version suivant la 1.6.5.
 
-La page **Sauvegarde** écrit deux fichiers JSON (format `greffe-ianseo`, version 1), chacun avec la compétition
+La page **Paramètres** écrit deux fichiers JSON (format `greffe-ianseo`, version 1), chacun avec la compétition
 d'origine et un champ `content` :
 - `tarifs` : règles, grille par défaut, tarif de base, mention de reçu ;
 - `paiements` : chaque ligne d'historique (archer, moyen, montant, note, auteur, dates d'enregistrement et

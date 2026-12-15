@@ -1,5 +1,20 @@
 # Nouveautés de chaque version
 
+## 1.7.1.0
+
+- **Page « Sauvegarde » renommée « Paramètres »** : mêmes sauvegardes et imports, et la place du menu (ci-dessous).
+- **Feuilles de marque des phases finales**, individuelles et par équipes. L'onglet Feuilles de marque a deux
+  blocs : **Qualification** (comme avant) et **Phases finales** : la feuille de match d'IANSEO remplie des flèches
+  saisies, une page par match, à choisir par phase et par épreuve (une phase, petite finale et finale ensemble, ou toutes les phases), avec
+  un tableau épreuves × phases et un PDF par case, et une **archive ZIP** : un PDF par épreuve, ou un PDF par épreuve
+  et par phase (phases terminées seulement). Les feuilles d'une phase sortent dès que tous ses matchs ont un
+  vainqueur, sans attendre les autres phases ; une phase jouée sur papier n'en a pas. Par équipes : noms des archers
+  de chaque équipe en option.
+- **Place du menu « Greffe »** (page **Paramètres**, administrateur) : dans le menu « Modules » comme avant, ou dans la
+  barre principale d'IANSEO, entre « Participants » et « Qualification », présenté comme un menu d'IANSEO. IANSEO
+  n'est pas modifié ; le réglage vaut pour tout le serveur et reste après une mise à jour du module.
+- **Guide utilisateur** : feuilles des phases finales, page Paramètres et place du menu.
+
 ## 1.7.0.1
 
 - **Feuilles de marque départ par départ.** Les feuilles d'un départ sortent dès que toutes ses flèches sont

@@ -1,12 +1,14 @@
 <?php
 /**
- * sauvegarde.php — GREFFE : sauvegarde et restauration du greffe d'une compétition.
+ * sauvegarde.php — GREFFE : page Paramètres (nommée « Sauvegarde » jusqu'à la 1.7.0.1) : sauvegarde et restauration du
+ * greffe d'une compétition, place du menu. Le nom du fichier reste, pour les favoris et les mises à jour.
  *
  *   ?export=tarifs       fichier JSON des tarifs (règles, grilles, tarif de base, mention de reçu)
  *   ?export=paiements    fichier JSON de l'historique complet des paiements
  *   POST action=preview  fichier envoyé (l'un ou l'autre) : contrôle, aperçu de ce qui sera fait (rien n'est écrit)
  *   POST action=apply    import confirmé, recalculé sur la base du moment, en une transaction
  *   POST action=forget   abandon de l'import en attente
+ *   POST action=menu     place du menu « Greffe » dans IANSEO (administrateur ; lib/menu-position.php)
  *
  * Les tarifs et paiements ne sont pas dans l'export de compétition d'IANSEO :
  * ce fichier les garde à part, ou les passe d'un serveur à l'autre (dev vers
@@ -16,10 +18,14 @@ define('ENG_ACCESS', 'write');
 require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/accounts.php';
 require_once __DIR__ . '/lib/transfer.php';
+require_once __DIR__ . '/lib/menu-position.php';
 
 $tour = eng_tournament();
 $self = $ENG_ROOT . 'sauvegarde.php';
 $org  = eng_org_code();
+// Place du menu : réglage du serveur, réservé à l'administrateur (même test que « Mise à jour du module » dans menu.php).
+$menuAdmin = subFeatureAcl(actualACL(), AclRoot, '') >= AclReadWrite
+    && (empty($_SESSION['AUTH_User']) || !empty($_SESSION['AUTH_ROOT']));
 
 /** Version du module, inscrite dans le fichier exporté. */
 function eng_module_version()
@@ -73,6 +79,19 @@ if ($action === 'preview') {
         }
         $error = $parsed['error'];
     }
+} elseif ($action === 'menu') {
+    eng_check_token();
+    $pos = (string) ($_POST['position'] ?? '');
+    if (!$menuAdmin) {
+        $msg = ['err', 'Seul l\'administrateur peut changer la place du menu.'];
+    } elseif (!eng_menu_set_position($pos)) {
+        $msg = ['err', 'Réglage non enregistré : le dossier du module n\'est pas accessible en écriture.'];
+    } else {
+        $msg = ['ok', 'Menu « Greffe » : ' . ($pos === 'barre' ? 'dans la barre principale' : 'dans le menu « Modules »') . '.'];
+    }
+    $_SESSION['ENG_FLASH_SAVE'] = $msg;
+    header('Location: ' . $self . '#menu');
+    exit;
 } elseif ($action === 'forget') {
     eng_check_token();
     unset($_SESSION['ENG_IMPORT']);
@@ -162,7 +181,7 @@ function eng_people_list($title, array $list, $why)
     return $h . '</ul></details>';
 }
 
-$PAGE_TITLE = 'Greffe - Sauvegarde';
+$PAGE_TITLE = 'Greffe - Paramètres';
 include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 ?>
 <style>
@@ -307,6 +326,27 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
                 </div>
             </form>
             <form method="post" action="<?= eng_h($self) ?>" id="forget-form"><?= eng_token_field() ?><input type="hidden" name="action" value="forget"></form>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($menuAdmin): $menuPos = eng_menu_position(); ?>
+    <div class="card" id="menu">
+        <h3>Place du menu « Greffe »</h3>
+        <div>
+            <p class="help">Où IANSEO affiche le menu du module. Réglage du serveur : il vaut pour toutes les compétitions et
+                tous les utilisateurs. IANSEO n'est pas modifié ; le réglage est gardé par les mises à jour du module.</p>
+            <form method="post" action="<?= eng_h($self) ?>">
+                <?= eng_token_field() ?><input type="hidden" name="action" value="menu">
+                <?php foreach (eng_menu_positions() as $k => $label): ?>
+                    <label class="check"><input type="radio" name="position" value="<?= eng_h($k) ?>"<?= $k === $menuPos ? ' checked' : '' ?>>
+                        <div><?= eng_h($label) ?><span><?= $k === 'barre'
+                            ? 'Comme un menu d\'IANSEO : Tarifs, Paiements | Éditions, Rapport - Bilan, Feuilles de marque | Paramètres.'
+                            : 'Disposition d\'origine : Modules › Greffe.' ?></span></div></label>
+                <?php endforeach; ?>
+                <button type="submit" class="primary">Enregistrer</button>
+                <span class="sub">Visible au prochain affichage d'une page.</span>
+            </form>
         </div>
     </div>
     <?php endif; ?>

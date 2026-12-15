@@ -220,16 +220,39 @@ Une page par archer.
 
 Les captures de cette section viennent d'une compétition réelle : noms, licences et clubs y sont floutés.
 
+### Phases finales
+
+Sous la qualification, le bloc **Phases finales** sort la feuille de match d'IANSEO (Phases finales › Impression des
+feuilles de marque, une feuille par match) **remplie des flèches saisies** : flèches, sets ou cumul, barrage,
+vainqueur coché. Une page par match. Individuel et équipes (choix « Matchs » quand la compétition a les deux), selon
+les droits IANSEO de lecture des phases finales.
+
+- **Tableau épreuves × phases** : pour chaque phase de chaque épreuve,
+  - 📄 **PDF** : tous les matchs de la phase ont un vainqueur, avec des flèches saisies ;
+  - **… 1 / 2** : matchs joués sur matchs de la phase, pas encore de feuille ;
+  - ✎ : phase jouée sur feuilles papier (vainqueurs saisis, aucune flèche) : pas de feuille ;
+  - case vide : pas de match (exempts, ou phase pas encore atteinte).
+  Comme pour les départs, une phase terminée sort sans attendre les autres phases ni les autres épreuves.
+- **Phase et épreuves** : une phase (1/8, 1/4, 1/2, petite finale, finale), « petite finale et finale » ensemble ou
+  **toutes les phases** (seulement les épreuves dont toutes les phases jouées sont terminées), et les épreuves cochées (seules celles dont cette phase est terminée sont proposées) ; **Feuilles de la phase** :
+  un seul PDF.
+- **Mise en page** : drapeaux / logos des clubs ; par équipes, noms des archers de chaque équipe.
+- **Archive ZIP** : **un PDF par épreuve et par phase** (« S1HCL_1_1-8.pdf », « S1HCL_2_1-4.pdf »… rangés de la première
+  phase à la finale) ou **un PDF par épreuve** ; seulement les **phases terminées** des épreuves cochées, quelle que
+  soit la phase choisie. Construite par étapes, avec une barre de progression.
+
 Fonctionnalité inspirée du module « Feuilles de marque par club ou archer » de Steph
 ([IanseoModules](https://github.com/Steph-Krs/IanseoModules)).
 
-## 7. Sauvegarde (Modules → Greffe → Sauvegarde)
+## 7. Paramètres (Modules → Greffe → Paramètres)
+
+Page nommée « Sauvegarde » jusqu'à la version 1.7.0.1.
 
 Les tarifs et paiements **ne sont pas dans l'export de compétition d'IANSEO** : cette page les met dans **deux
 fichiers `.json` séparés**, à garder avec l'export `.ianseo`, ou à importer sur un autre serveur (par exemple d'un
 serveur de test vers celui de la compétition).
 
-![Page Sauvegarde : téléchargement des tarifs et de l'historique des paiements](img/sauvegarde.png)
+![Page Paramètres : téléchargement des tarifs et de l'historique des paiements](img/parametres.png)
 
 - **Télécharger les tarifs :** règles, grilles, tarif de base, mention de reçu, mode de paiement par défaut. Réutilisable d'une compétition à
   l'autre (mêmes tarifs chaque année, par exemple).
@@ -244,10 +267,15 @@ serveur de test vers celui de la compétition).
   - **Rejouer un import n'ajoute rien :** les lignes déjà présentes sont ignorées.
   - Fichier de tarifs : il **remplace** les tarifs de la compétition. Avant, l'aperçu signale ce qui ne correspond
     pas à la compétition : moins de départs, divisions, classes ou clubs absents, club organisateur différent.
+- **Place du menu « Greffe »** (administrateur seulement) : dans le menu **« Modules »** (disposition d'origine), ou
+  dans la **barre principale d'IANSEO**, entre « Participants » et « Qualification », présenté comme les menus
+  d'IANSEO (groupes séparés par des traits). Réglage du serveur : il vaut pour toutes les compétitions et tous les
+  utilisateurs, et il est gardé par les mises à jour du module (fichier `menu.local.json` dans le dossier du module).
+  IANSEO n'est pas modifié : le module range seulement son propre menu.
 
 ## Droits d'accès
 
-- **Tarifs, Paiements et Sauvegarde :** droit IANSEO « Participants » en **écriture**.
+- **Tarifs, Paiements et Paramètres :** droit IANSEO « Participants » en **écriture**.
 - **Éditions, Rapport - Bilan et reçus :** même droit, en **lecture**.
 - **Feuilles de marque :** même droit en **lecture**, plus la **lecture sur les qualifications** (comme
   l'impression des feuilles de marque d'IANSEO).

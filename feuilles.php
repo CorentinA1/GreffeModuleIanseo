@@ -7,11 +7,16 @@
  * saisies (lib/scorecards.php). Le tableau n'apparaît que quand toutes les flèches de la compétition sont saisies ;
  * avant, la page dit combien de feuilles sont complètes et lesquelles manquent.
  *
+ * Deux blocs : Qualification (ci-dessus) et Phases finales (individuel et équipes, lib/finalcards.php) : la feuille de
+ * match d'IANSEO remplie, par épreuve et par phase, pour les phases dont tous les matchs sont joués.
+ *
  * Inspiré du module « Feuilles de marque par club ou archer » de Steph. Lecture seule.
  */
 define('ENG_ACCESS', 'read');
 require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/scorecards.php';
+require_once __DIR__ . '/lib/finalcards.php';
+require_once $CFG->DOCUMENT_PATH . 'Common/Lib/Fun_Phases.inc.php';
 
 /** Texte des fichiers de langue d'IANSEO, échappé (les entités déjà écrites restent telles quelles). */
 function eng_sc_core_t($key, $module = 'Common')
@@ -26,6 +31,59 @@ $summary   = ($available && !$comp['field']) ? eng_sc_summary($sessions, $comp['
 $pdfUrl    = $ENG_ROOT . 'feuilles-pdf.php';
 $placed    = $summary ? array_filter($summary['sessions'], function ($x) { return $x['status'] !== 'empty'; }) : [];
 $ready     = $summary ? array_intersect_key($sessions, array_flip($summary['scoring']['ready'])) : [];
+
+// Phases finales : individuel et équipes, selon les droits d'IANSEO ; seulement les types qui ont des matchs.
+$finals = [];
+if ($available) {
+    foreach (['ind' => false, 'team' => true] as $fk => $isTeam) {
+        if (!eng_fc_allowed($isTeam)) continue;
+        $fs = eng_fc_summary($isTeam);
+        if ($fs['events']) $finals[$fk] = $fs + ['team' => $isTeam];
+    }
+}
+
+/**
+ * Choix de phase du formulaire des finales : une phase, ou les deux finales ensemble.
+ *
+ * @param array $phases eng_fc_summary()['phases'].
+ * @return array valeur => libellé.
+ */
+function eng_fc_phase_options(array $phases)
+{
+    $out = count($phases) > 1 ? ['all' => 'Toutes les phases'] : [];
+    foreach ($phases as $ph => $label) {
+        if ($ph === 0 && isset($phases[1])) $out['1,0'] = $phases[1] . ' et ' . $phases[0];
+        $out[(string) $ph] = $label;
+    }
+    return $out;
+}
+
+/** Tableau épreuves × phases : état de chaque phase, PDF de celles qui sont terminées. */
+function eng_fc_grid_html(array $fs)
+{
+    $icons = ['paper' => ['✎', 'saisie sur papier (vainqueurs sans flèches) : pas de feuille'], 'empty' => ['', '']];
+    $h = '<table class="lst fc-grid"><thead><tr><th>Épreuve</th>';
+    foreach ($fs['phases'] as $label) $h .= '<th class="ctr">' . eng_h($label) . '</th>';
+    $h .= '</tr></thead><tbody>';
+    foreach ($fs['events'] as $code => $ev) {
+        $h .= '<tr><td><b>' . eng_h($code) . '</b> <span class="sub">' . eng_h($ev['name']) . '</span></td>';
+        foreach (array_keys($fs['phases']) as $ph) {
+            $p = $ev['phases'][$ph] ?? ['status' => 'empty'];
+            $h .= '<td class="ctr">';
+            if ($p['status'] === 'complete') {
+                $h .= '<a class="btn small fc-pdf" href="#" target="_blank" data-event="' . eng_h($code) . '" data-phase="' . $ph . '"'
+                    . ' title="' . $p['matches'] . ' match' . ($p['matches'] > 1 ? 's' : '') . '">📄 PDF</a>';
+            } elseif ($p['status'] === 'pending') {
+                $h .= '<span class="pending" title="matchs joués / matchs de la phase">… ' . $p['decided'] . ' / ' . $p['matches'] . '</span>';
+            } elseif ($p['status'] === 'paper') {
+                $h .= '<span class="sub" title="' . $icons['paper'][1] . '">' . $icons['paper'][0] . '</span>';
+            }
+            $h .= '</td>';
+        }
+        $h .= '</tr>';
+    }
+    return $h . '</tbody></table>';
+}
 
 /** État de la saisie de chaque départ, en liste (départs sans archer attendu omis). */
 function eng_sc_sessions_state(array $sessions, array $states)
@@ -89,6 +147,11 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 #eng ul.states li { padding:2px 0; }
 #eng ul.states li.complete b { color:var(--text-success, #198754); }
 #eng ul.states li.paper b { color:var(--sous); }
+#eng h3.part { margin:18px 0 8px; padding-bottom:4px; border-bottom:2px solid var(--bleu); color:var(--bleu-fonce); font-size:15px; }
+#eng table.lst .ctr { text-align:center; white-space:nowrap; }
+#eng .fc-grid { margin-top:8px; }
+#eng .pending { color:var(--sous); }
+#eng a.btn.off { opacity:.45; pointer-events:none; }
 </style>
 
 <div id="eng">
@@ -97,7 +160,9 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 <?php if (!$available): ?>
     <div class="msg">Cet onglet sert quand <b>Ianseo ScoreKeeper</b> (NG, NG PRO ou NG Live) est activé sur la compétition
         (fiche de la compétition, « Activer Ianseo ScoreKeeper »), et demande la lecture sur les qualifications.</div>
-<?php elseif ($comp['field']): ?>
+<?php else: ?>
+    <h3 class="part">Qualification</h3>
+<?php if ($comp['field']): ?>
     <div class="msg">Les parcours (campagne, nature, 3D) ont leurs propres feuilles de marque : cet onglet ne s'y applique pas.</div>
 <?php elseif (!$placed): ?>
     <div class="msg">Aucun archer placé sur une cible.</div>
@@ -172,6 +237,73 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
         <?php endforeach; ?>
         </tbody></table>
     </form>
+<?php endif; ?>
+
+    <h3 class="part">Phases finales</h3>
+<?php if (!$finals): ?>
+    <div class="msg">Aucun match de phase finale (individuel ou équipes) dont les adversaires sont connus<?=
+        (!eng_fc_allowed(false) || !eng_fc_allowed(true)) ? ', ou pas de droit de lecture sur les phases finales' : '' ?>.</div>
+<?php else: ?>
+    <div class="card" id="fc">
+        <h3>Feuilles de marque des matchs <span class="sub">une page par match, la feuille d'IANSEO remplie des flèches saisies</span></h3>
+        <p>Les feuilles d'une phase apparaissent dès que <b>tous ses matchs ont un vainqueur</b>, sans attendre les autres
+            phases ni les autres épreuves. Une phase jouée sur feuilles papier (vainqueurs saisis, aucune flèche) n'a pas de feuille.</p>
+        <?php if (count($finals) > 1): ?>
+            <div class="opts"><b>Matchs</b>
+                <label><input type="radio" name="fc-type" value="ind" checked> individuels</label>
+                <label><input type="radio" name="fc-type" value="team"> par équipes</label>
+            </div>
+        <?php endif; ?>
+        <?php $first = true; foreach ($finals as $fk => $fs): ?>
+        <form class="fc-form" data-type="<?= $fk ?>" autocomplete="off" onsubmit="return false"<?= $first ? '' : ' hidden' ?>>
+            <input type="hidden" name="team" value="<?= $fs['team'] ? 1 : 0 ?>">
+            <?php if (count($finals) === 1): ?><p><b><?= $fs['team'] ? 'Matchs par équipes' : 'Matchs individuels' ?></b></p><?php endif; ?>
+            <div class="opts"><b>Phase</b>
+                <select name="phase">
+                    <?php foreach (eng_fc_phase_options($fs['phases']) as $v => $label): ?>
+                        <option value="<?= eng_h($v) ?>"><?= eng_h($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <b>Épreuves</b>
+                <?php foreach ($fs['events'] as $code => $ev):
+                    $ok = [];
+                    foreach (array_keys(eng_fc_phase_options($fs['phases'])) as $v) {
+                        if (eng_fc_printable([$code => $ev], [$code], eng_fc_parse_phases($v, array_keys($fs['phases'])))) $ok[] = $v;
+                    } ?>
+                    <label title="<?= eng_h($ev['name']) ?>"><input type="checkbox" name="Event[]" value="<?= eng_h($code) ?>" checked
+                        data-ok="<?= eng_h(implode(';', $ok)) ?>"> <?= eng_h($code) ?></label>
+                <?php endforeach; ?>
+            </div>
+            <div class="opts"><b>Mise en page</b>
+                <label><input type="checkbox" name="ScoreFlags" value="1" checked> <?= eng_sc_core_t('ScoreFlags', 'Tournament') ?></label>
+                <?php if ($fs['team']): ?>
+                    <label><input type="checkbox" name="TeamComponents" value="1" checked> <?= eng_sc_core_t('ViewTeamComponents', 'Tournament') ?></label>
+                <?php endif; ?>
+                <a class="btn fc-pdf" href="#" target="_blank">📄 Feuilles de la phase</a>
+                <span class="sub fc-none" hidden>aucune épreuve cochée n'a cette phase terminée</span>
+            </div>
+            <div class="opts"><b>Archive ZIP</b>
+                <label><input type="radio" name="Mode" value="phase" checked> un PDF par épreuve et par phase</label>
+                <label><input type="radio" name="Mode" value="event"> un PDF par épreuve</label>
+                <?php if (class_exists('ZipArchive')): ?>
+                    <a class="btn fc-zip" href="#">⬇ Télécharger l'archive</a>
+                    <progress class="fc-progress" max="1" value="0" hidden></progress>
+                    <span class="fc-status" role="status"></span>
+                <?php else: ?>
+                    <span class="sub">Indisponible : l'extension « zip » de PHP manque sur ce serveur.</span>
+                <?php endif; ?>
+                <?= eng_token_field() ?>
+            </div>
+            <p class="sub">L'archive prend les épreuves cochées et toutes leurs <b>phases terminées</b>, quelle que soit la
+                phase choisie ci-dessus.</p>
+            <?= eng_fc_grid_html($fs) ?>
+        </form>
+        <?php $first = false; endforeach; ?>
+        <p class="sub">✎ phase saisie sur papier · « … 1 / 2 » : matchs joués sur matchs de la phase · case vide : pas de match
+            (exempts, ou phase pas encore atteinte).</p>
+    </div>
+<?php endif; ?>
+
     <p class="sub">Fonctionnalité inspirée du module « Feuilles de marque par club ou archer » de Steph
         (<a href="https://github.com/Steph-Krs/IanseoModules" target="_blank" rel="noopener">IanseoModules</a>).</p>
 <?php endif; ?>
@@ -180,6 +312,94 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 </div>
 
 <script>
+// Phases finales : individuel ou équipes ; épreuves proposées selon la phase choisie ; PDF avec les options du moment.
+(function () {
+    var forms = document.querySelectorAll('form.fc-form');
+    if (!forms.length) return;
+    var api = <?= json_encode($ENG_ROOT . 'feuilles-finales-pdf.php') ?>;
+    document.querySelectorAll('input[name="fc-type"]').forEach(function (r) {
+        r.addEventListener('change', function () {
+            forms.forEach(function (f) { f.hidden = f.getAttribute('data-type') !== r.value; });
+        });
+    });
+    forms.forEach(function (form) {
+        var phase = form.elements.phase, btn = form.querySelector('.opts a.fc-pdf'), none = form.querySelector('.fc-none');
+        function refresh() {
+            var any = false;
+            form.querySelectorAll('input[name="Event[]"]').forEach(function (c) {
+                var ok = c.getAttribute('data-ok').split(';').indexOf(phase.value) >= 0;
+                c.disabled = !ok;
+                c.parentNode.style.opacity = ok ? '' : '.45';
+                if (ok && c.checked) any = true;
+            });
+            btn.classList.toggle('off', !any);
+            none.hidden = any;
+        }
+        phase.addEventListener('change', refresh);
+        form.addEventListener('change', function (ev) { if (ev.target.name === 'Event[]') refresh(); });
+        refresh();
+        form.addEventListener('click', function (ev) {
+            var a = ev.target.closest('a.fc-pdf');
+            if (!a) return;
+            var p = new URLSearchParams();
+            p.set('team', form.elements.team.value);
+            ['ScoreFlags', 'TeamComponents'].forEach(function (n) { if (form.elements[n] && form.elements[n].checked) p.set(n, '1'); });
+            if (a.hasAttribute('data-event')) {
+                p.set('phase', a.getAttribute('data-phase'));
+                p.append('Event[]', a.getAttribute('data-event'));
+            } else {
+                p.set('phase', phase.value);
+                form.querySelectorAll('input[name="Event[]"]').forEach(function (c) { if (c.checked && !c.disabled) p.append('Event[]', c.value); });
+            }
+            a.href = api + '?' + p.toString();
+        });
+
+        // Archive : un appel pour démarrer, un par fichier (barre de progression), un pour l'archive.
+        var zip = form.querySelector('a.fc-zip');
+        if (!zip) return;
+        var zipApi = <?= json_encode($ENG_ROOT . 'feuilles-finales-zip.php') ?>, busy = false;
+        var bar = form.querySelector('.fc-progress'), status = form.querySelector('.fc-status');
+        function say(t, err) { status.textContent = t; status.style.color = err ? 'var(--text-danger, #dc3545)' : ''; }
+        function call(body) {
+            return fetch(zipApi, {method: 'POST', body: body, credentials: 'same-origin'}).then(function (res) {
+                return res.text().then(function (t) {
+                    var d;
+                    try { d = JSON.parse(t); } catch (e) { throw new Error(t && t.length < 200 ? t : 'Erreur du serveur (' + res.status + ').'); }
+                    if (d.error) throw new Error(d.msg || 'Erreur du serveur.');
+                    return d;
+                });
+            });
+        }
+        zip.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            if (busy) return;
+            var token = form.elements.eng_token.value;
+            function step(job, done, total) {
+                bar.max = total; bar.value = done;
+                say(done + ' fichier' + (done > 1 ? 's' : '') + ' sur ' + total + '…');
+                if (done < total) {
+                    return call(new URLSearchParams({do: 'step', job: job, eng_token: token}))
+                        .then(function (r) { return step(job, r.done, r.total); });
+                }
+                say('Archive en cours…');
+                return call(new URLSearchParams({do: 'finish', job: job, eng_token: token}))
+                    .then(function (r) { say('Archive prête.'); window.location.href = r.url; });
+            }
+            var body = new URLSearchParams({do: 'start', team: form.elements.team.value, eng_token: token,
+                Mode: form.querySelector('input[name="Mode"]:checked').value});
+            ['ScoreFlags', 'TeamComponents'].forEach(function (n) { if (form.elements[n] && form.elements[n].checked) body.set(n, '1'); });
+            // Toutes les épreuves cochées, même grisées pour la phase choisie : l'archive prend leurs phases terminées.
+            form.querySelectorAll('input[name="Event[]"]').forEach(function (c) { if (c.checked) body.append('Event[]', c.value); });
+            busy = true; bar.hidden = false; bar.removeAttribute('value');
+            say('Préparation…');
+            call(body)
+                .then(function (r) { return step(r.job, r.done, r.total); })
+                .catch(function (e) { say(e.message, true); })
+                .then(function () { busy = false; bar.hidden = true; });
+        });
+    });
+})();
+
 (function () {
     var form = document.getElementById('sc-form');
     if (!form) return;
