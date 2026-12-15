@@ -25,6 +25,22 @@ Une **règle** regroupe un libellé (« Jeunes », « Adultes »…), des divisi
 - **Choix de la règle :** pour chaque archer, **la première règle qui correspond** s'applique. L'ordre compte : placez les règles les plus précises en haut (boutons ▲ ▼).
 - **Si aucune règle ne correspond :** la **grille par défaut** s'applique. Si elle est vide, c'est le **tarif de base**, multiplié par le nombre de départs.
 - **Aperçu :** le cadre « Aperçu » calcule le prix d'une catégorie, d'un club et d'un nombre de départs sur la saisie en cours, avant même l'enregistrement.
+- **Mode championnat** (cadre en haut de la page, case « Championnat départemental ou régional ») : un **prix
+  unique jeune** et un **prix unique adulte** pour les archers du territoire, quel que soit leur nombre de départs.
+  - **Territoire :** un archer en fait partie quand le **code de son club commence par le code du territoire** :
+    4 chiffres pour un département (1086 : 1086197 oui, 0437155 non), 2 pour une région (10). Le code est proposé
+    d'après le code de l'organisateur (1086000 → 1086), modifiable ; la page indique combien de clubs inscrits
+    commencent par ce code.
+  - **Classes jeunes :** cochées d'office de U11 à U21 ; les autres classes paient le tarif adulte.
+  - **Archers hors territoire :** ils suivent les règles, la grille par défaut et le tarif de base, comme sans le mode.
+  - **Règle prioritaire :** une règle cochée « Prioritaire sur le tarif championnat » passe aussi avant le prix
+    jeune / adulte pour les archers du territoire (exemple : le club hôte paie moins cher). Dans « Clubs », choisissez
+    **Club organisateur** si l'organisateur de la compétition est le club hôte, ou **Clubs choisis** en cochant le
+    club hôte si l'organisateur est un comité (code en 000, comme 1086000 : aucun archer n'a ce code club).
+  - Dans Paiements et Rapport - Bilan, ces archers apparaissent sous « Championnat — jeune » et « Championnat — adulte ».
+
+![Cadre « Mode championnat » de la page Tarifs : niveau, code du territoire, tarifs jeune et adulte, classes jeunes](img/tarifs-championnat.png)
+
 - **Mode de paiement par défaut :** le moyen proposé d'office sur chaque ligne de la page Paiements et pour le
   règlement d'un club (cadre « Paiements ») ; espèces si rien n'est réglé. Il se change archer par archer, sans
   toucher aux autres lignes.

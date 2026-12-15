@@ -23,6 +23,8 @@
  *       ],
  *       'note'     => '',                       // mention en pied de reçu
  *       'method'   => 'especes',                // mode de paiement proposé par défaut (clé de eng_methods)
+ *       'champ'    => ['on' => true, 'level' => 'dep', 'prefix' => '1086',   // mode championnat
+ *                      'young' => 7.0, 'adult' => 10.0, 'youngCls' => ['U11H', …]],
  *     ]
  *
  * Une grille donne le prix TOTAL selon le nombre de départs (pas un prix par
@@ -34,6 +36,10 @@
  * « autres clubs » retient tout le monde.
  *
  * Ordre de résolution pour un archer :
+ *   0. mode championnat actif et club de l'archer dans le territoire (début du
+ *      code club = préfixe) : d'abord les règles marquées « prioritaires »
+ *      ('prio'), puis le prix unique jeune ou adulte, quel que soit le nombre
+ *      de départs ;
  *   1. la première règle qui correspond à sa division, sa classe et son club,
  *      si sa grille sait tarifer ce nombre de départs ;
  *   2. sinon la grille par défaut, si elle est saisie ;
@@ -176,6 +182,7 @@ function eng_normalize_config(array $raw, $sessions)
             'club'  => $club,
             'clubs' => $clubs,
             'grid'  => eng_clean_grid($r['grid'] ?? [], $sessions),
+            'prio'  => !empty($r['prio']),
         ];
     }
 
@@ -187,6 +194,7 @@ function eng_normalize_config(array $raw, $sessions)
         'rules'    => $rules,
         'note'     => eng_clean_note($raw['note'] ?? ''),
         'method'   => eng_clean_method($raw['method'] ?? ''),
+        'champ'    => eng_clean_champ($raw['champ'] ?? []),
     ];
 }
 
@@ -194,7 +202,7 @@ function eng_normalize_config(array $raw, $sessions)
  * Configuration à partir d'une ligne EngagementConfig (ou null si la
  * compétition n'a encore rien saisi).
  *
- * @param array|object|null $row Colonnes EcBase, EcDefault, EcRules, EcReceiptNote, EcPayMethod.
+ * @param array|object|null $row Colonnes EcBase, EcDefault, EcRules, EcReceiptNote, EcPayMethod, EcChamp.
  * @param int $sessions Nombre de sessions de la compétition.
  * @param string $org Code du club organisateur de la compétition (ToCommitee).
  * @return array Configuration normalisée.
@@ -211,6 +219,7 @@ function eng_config_from_row($row, $sessions, $org = '')
         'rules'   => is_array($rules) ? $rules : [],
         'note'    => $row['EcReceiptNote'] ?? '',
         'method'  => $row['EcPayMethod'] ?? '',
+        'champ'   => json_decode((string) ($row['EcChamp'] ?? ''), true) ?: [],
         'org'     => $org,
     ], $sessions);
 }
@@ -247,6 +256,7 @@ function eng_rules_to_json(array $rules)
             'club'  => $r['club'] ?? 'all',
             'clubs' => array_values($r['clubs'] ?? []),
             'grid'  => json_decode(eng_grid_to_json($r['grid'])),
+            'prio'  => !empty($r['prio']),
         ];
     }
     return json_encode($out, JSON_UNESCAPED_UNICODE);
@@ -310,8 +320,8 @@ function eng_grid_total(array $grid, $n)
  * @param string $club Code du club de l'archer (CoCode), pour le critère de club des règles.
  * @return array [
  *     'total'  => float,       // montant dû
- *     'source' => string,      // 'rule' | 'default' | 'base' | 'none' (0 départ)
- *     'rule'   => int|null,    // indice de la règle appliquée
+ *     'source' => string,      // 'champ' | 'rule' | 'default' | 'base' | 'none' (0 départ)
+ *     'rule'   => int|string|null, // indice de la règle appliquée ; 'jeune' | 'adulte' pour 'champ'
  *     'label'  => string,      // libellé à afficher
  *     'short'  => bool,        // grille trop courte : dernier total appliqué
  * ]
@@ -321,6 +331,20 @@ function eng_price(array $config, $division, $class, $n, $club = '')
     $n = (int) $n;
     if ($n <= 0) {
         return ['total' => 0.0, 'source' => 'none', 'rule' => null, 'label' => '', 'short' => false];
+    }
+
+    // Mode championnat : seules les règles « prioritaires » passent devant le tarif du territoire
+    // (ex. club hôte moins cher que le prix du championnat).
+    $champ = eng_champ_price($config, $class, $club);
+    if ($champ !== null) {
+        foreach ($config['rules'] as $i => $rule) {
+            if (empty($rule['prio']) || !eng_rule_matches($rule, $division, $class, $club, $config['org'] ?? '')) continue;
+            $t = eng_grid_total($rule['grid'], $n);
+            if ($t === null) continue;
+            $label = $rule['label'] !== '' ? $rule['label'] : 'Règle ' . ($i + 1);
+            return ['total' => $t['total'], 'source' => 'rule', 'rule' => $i, 'label' => $label, 'short' => $t['short']];
+        }
+        return $champ;
     }
 
     foreach ($config['rules'] as $i => $rule) {
@@ -360,6 +384,7 @@ function eng_config_from_post(array $post, $sessions, $org = '')
         'rules'   => eng_posted_rules($post),
         'note'    => $post['note'] ?? '',
         'method'  => $post['method'] ?? '',
+        'champ'   => $post['champ'] ?? [],
         'org'     => $org,
     ], $sessions);
 }
@@ -433,6 +458,10 @@ function eng_validate_config(array $config, array $raw = [])
         if ($club === 'list' && empty($r['clubs'])) {
             $errors[] = 'Règle ' . $name($i, $r) . ' : « Clubs choisis » sans aucun club coché.';
         }
+        if ($club === 'org' && !empty($config['champ']['on']) && preg_match('/^\d+000$/', (string) ($config['org'] ?? ''))) {
+            $warnings[] = 'Règle ' . $name($i, $r) . ' : l\'organisateur ' . $config['org'] . ' est un comité, aucun archer n\'a ce code club ; '
+                . 'pour le club hôte, choisissez « Clubs choisis » et cochez-le.';
+        }
         if ($club === 'org' && ($config['org'] ?? '') === '') {
             $warnings[] = 'Règle ' . $name($i, $r) . ' : le club organisateur n\'est pas renseigné dans la compétition '
                 . '(Compétition › Informations) ; la règle ne s\'appliquera à personne.';
@@ -456,6 +485,27 @@ function eng_validate_config(array $config, array $raw = [])
                 . ' (remplissez toute la grille, ou videz-la pour utiliser le tarif de base).';
         } elseif (eng_grid_decreases($config['default'])) {
             $warnings[] = 'Grille par défaut : le total baisse quand le nombre de départs augmente.';
+        }
+    }
+
+    $ch = $config['champ'] ?? null;
+    if ($ch && $ch['on']) {
+        $rawCh = is_array($raw['champ'] ?? null) ? $raw['champ'] : [];
+        $len = eng_champ_prefix_len($ch['level']);
+        if (strlen($ch['prefix']) !== $len) {
+            $errors[] = 'Mode championnat : le code ' . ($ch['level'] === 'reg' ? 'région' : 'département')
+                . ' doit faire ' . $len . ' chiffres (début du code club, par exemple '
+                . ($ch['level'] === 'reg' ? '10' : '1086') . ').';
+        }
+        foreach (['young' => 'jeune', 'adult' => 'adulte'] as $k => $l) {
+            if (trim((string) ($rawCh[$k] ?? '')) !== '' && $ch[$k] === null) {
+                $errors[] = 'Mode championnat : tarif ' . $l . ' illisible.';
+            } elseif ($ch[$k] === null && ($k === 'adult' || $ch['youngCls'])) {
+                $errors[] = 'Mode championnat : tarif ' . $l . ' manquant.';
+            }
+        }
+        if (!$ch['youngCls']) {
+            $warnings[] = 'Mode championnat : aucune classe jeune cochée, tous les archers du territoire paient le tarif adulte.';
         }
     }
 
@@ -486,8 +536,113 @@ function eng_grid_decreases(array $grid)
     return false;
 }
 
-/** Vrai si rien n'est configuré : aucune règle, pas de grille par défaut, base à 0. */
+/** Vrai si rien n'est configuré : aucune règle, pas de grille par défaut, base à 0, pas de mode championnat. */
 function eng_config_is_empty(array $config)
 {
-    return !$config['rules'] && eng_grid_is_empty($config['default']) && $config['base'] <= 0;
+    return !$config['rules'] && eng_grid_is_empty($config['default']) && $config['base'] <= 0
+        && empty($config['champ']['on']);
+}
+
+// ── Mode championnat ─────────────────────────────────────────────────────────
+
+/** Niveaux du mode championnat : code => libellé. */
+function eng_champ_levels()
+{
+    return ['dep' => 'Départemental', 'reg' => 'Régional'];
+}
+
+/** Longueur du préfixe de code club : 2 chiffres pour la région, 4 pour le département. */
+function eng_champ_prefix_len($level)
+{
+    return $level === 'reg' ? 2 : 4;
+}
+
+/**
+ * Préfixe proposé à partir du code de l'organisateur (ToCommitee) :
+ * 1086000 → « 1086 » en départemental, « 10 » en régional. '' si le code
+ * n'est pas un code FFTA numérique assez long.
+ */
+function eng_champ_prefix_from_org($org, $level)
+{
+    $org = trim((string) $org);
+    $len = eng_champ_prefix_len($level);
+    return preg_match('/^\d{' . $len . ',}$/', $org) ? substr($org, 0, $len) : '';
+}
+
+/** Classes jeunes proposées par défaut : U11, U13, U15, U18, U21… */
+function eng_champ_default_young(array $classes)
+{
+    return array_values(array_filter(array_map('strval', $classes), function ($c) {
+        return (bool) preg_match('/^U\d{1,2}/i', $c);
+    }));
+}
+
+/**
+ * Normalise le bloc championnat.
+ *
+ * @param mixed $raw ['on', 'level', 'prefix', 'young', 'adult', 'youngCls'].
+ * @return array ['on' => bool, 'level' => 'dep'|'reg', 'prefix' => string (chiffres),
+ *                'young' => float|null, 'adult' => float|null, 'youngCls' => string[]]
+ */
+function eng_clean_champ($raw)
+{
+    if (is_object($raw)) $raw = (array) $raw;
+    if (!is_array($raw)) $raw = [];
+    $level = (string) ($raw['level'] ?? 'dep');
+    if (!isset(eng_champ_levels()[$level])) $level = 'dep';
+    return [
+        'on'       => !empty($raw['on']),
+        'level'    => $level,
+        'prefix'   => preg_replace('/\D/', '', (string) ($raw['prefix'] ?? '')),
+        'young'    => eng_parse_amount($raw['young'] ?? null),
+        'adult'    => eng_parse_amount($raw['adult'] ?? null),
+        'youngCls' => eng_clean_codes($raw['youngCls'] ?? []),
+    ];
+}
+
+/** JSON à stocker pour le bloc championnat ('' tant qu'il n'a rien contenu). */
+function eng_champ_to_json(array $champ)
+{
+    if (!$champ['on'] && $champ['prefix'] === '' && $champ['young'] === null && $champ['adult'] === null && !$champ['youngCls']) {
+        return '';
+    }
+    return json_encode([
+        'on'       => $champ['on'],
+        'level'    => $champ['level'],
+        'prefix'   => $champ['prefix'],
+        'young'    => $champ['young'],
+        'adult'    => $champ['adult'],
+        'youngCls' => array_values($champ['youngCls']),
+    ], JSON_UNESCAPED_UNICODE);
+}
+
+/**
+ * Le club de l'archer est-il dans le département ou la région du championnat ?
+ * Comparaison du début du code club : 1086197 commence par 1086, 0437155 non.
+ */
+function eng_champ_in_zone(array $champ, $club)
+{
+    $p = (string) ($champ['prefix'] ?? '');
+    if ($p === '') return false;
+    return strncmp(trim((string) $club), $p, strlen($p)) === 0;
+}
+
+/**
+ * Tarif championnat d'un archer, ou null s'il ne s'applique pas (mode coupé,
+ * club hors territoire, montant non saisi) : on passe alors aux règles.
+ */
+function eng_champ_price(array $config, $class, $club)
+{
+    $ch = $config['champ'] ?? null;
+    if (!$ch || !$ch['on'] || !eng_champ_in_zone($ch, $club)) return null;
+    $young = in_array(strtoupper(trim((string) $class)), $ch['youngCls'], true);
+    $amount = $young ? $ch['young'] : $ch['adult'];
+    if ($amount === null) return null;
+    return [
+        'total'  => $amount,
+        'source' => 'champ',
+        'rule'   => $young ? 'jeune' : 'adulte',
+        'label'  => 'Championnat — ' . ($young ? 'jeune' : 'adulte'),
+        'short'  => false,
+    ];
 }

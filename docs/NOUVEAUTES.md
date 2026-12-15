@@ -1,5 +1,22 @@
 # Nouveautés de chaque version
 
+## 1.9.0
+
+- **Tarifs : mode championnat** (départemental ou régional), nouveau cadre en haut de la page Tarifs. Un **prix
+  unique jeune** et un **prix unique adulte** pour les archers du territoire, quel que soit le nombre de départs. Un
+  archer est du territoire quand son **code club commence par le code du territoire** : 4 chiffres pour un
+  département (1086 : le club 1086197 en est, le club 0437155 non), 2 pour une région (10). Le code est proposé
+  d'après l'organisateur de la compétition (1086000 → 1086) ; la page indique combien de clubs inscrits sont
+  concernés. Classes jeunes au choix (U11 à U21 cochées d'office). Les archers des autres départements ou régions
+  suivent les règles tarifaires habituelles.
+- **Règle « Prioritaire sur le tarif championnat »** (case sur chaque règle, en mode championnat) : la règle passe
+  aussi avant le prix jeune / adulte pour les archers du territoire, par exemple un club hôte moins cher. Quand
+  l'organisateur est un comité (code en 000), choisir « Clubs choisis » et cocher le club hôte.
+- Paiements et Rapport - Bilan : « Championnat — jeune » et « Championnat — adulte » comme des règles (filtre,
+  ventilation). Le mode est repris dans la sauvegarde des tarifs (page Paramètres).
+- **Correction** : dans une règle « Clubs choisis », un club au code tout en chiffres sans zéro devant (1086197)
+  n'apparaissait plus coché en rouvrant la page Tarifs, et il était perdu au prochain enregistrement.
+
 ## 1.8.0
 
 - **Plan de terrain (PDF)**, onglet Éditions, pensé pour le TAE : vue de dessus, le pas de tir en bas, chaque cible

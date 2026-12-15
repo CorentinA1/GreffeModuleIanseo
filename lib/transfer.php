@@ -108,6 +108,7 @@ function eng_export_build($what, array $tour, array $config, array $payments, ar
             'rules'   => json_decode(eng_rules_to_json($config['rules']), true),
             'note'    => $config['note'],
             'method'  => $config['method'] ?? 'especes',
+            'champ'   => json_decode(eng_champ_to_json(eng_clean_champ($config['champ'] ?? [])) ?: 'null', true),
         ];
     } else {
         $out['payments'] = $rows;
@@ -204,6 +205,7 @@ function eng_import_parse($json)
             'rules'   => is_array($config['rules'] ?? null) ? $config['rules'] : [],
             'note'    => $config['note'] ?? '',
             'method'  => $config['method'] ?? '',   // absent des fichiers d'avant : espèces
+            'champ'   => is_array($config['champ'] ?? null) ? $config['champ'] : [],   // absent avant 1.9.0 : mode coupé
         ] : null,
         'payments'    => $rows,
     ]];
@@ -310,6 +312,7 @@ function eng_import_config_warnings(array $fileConfig, $sessions, array $divs, a
         }
         if ($r['club'] !== 'all' && $r['club'] !== 'list') $useOrg = true;
     }
+    foreach ($fileConfig['champ']['youngCls'] ?? [] as $c) if (!isset($clss[$c])) $unknown['cls'][$c] = true;
     $names = ['div' => 'Divisions absentes', 'cls' => 'Classes absentes', 'clubs' => 'Clubs absents'];
     foreach ($unknown as $k => $codes) {
         if ($codes) $w[] = $names[$k] . ' de cette compétition (règles à revoir) : ' . implode(', ', array_keys($codes)) . '.';
@@ -317,6 +320,11 @@ function eng_import_config_warnings(array $fileConfig, $sessions, array $divs, a
     if ($useOrg && $fileOrg !== $org) {
         $w[] = 'Club organisateur différent (' . ($fileOrg ?: 'aucun') . ' dans le fichier, ' . ($org ?: 'aucun')
             . ' ici) : les règles « club organisateur » et « autres clubs » s\'appliqueront au club d\'ici.';
+    }
+    $ch = $fileConfig['champ'] ?? null;
+    if ($ch && $ch['on'] && $ch['prefix'] !== eng_champ_prefix_from_org($org, $ch['level']) && $org !== '') {
+        $w[] = 'Mode championnat : le fichier vise les clubs commençant par ' . $ch['prefix']
+            . ', le code organisateur d\'ici (' . $org . ') donnerait ' . (eng_champ_prefix_from_org($org, $ch['level']) ?: 'aucun préfixe') . ' : à vérifier.';
     }
     return $w;
 }

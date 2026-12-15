@@ -248,10 +248,12 @@ function eng_sort_accounts(array $accounts, $key, $dir = 'asc')
 }
 
 /**
- * Clé de la règle appliquée, pour filtrer : « r0 », « r1 »…, « default », « base ».
+ * Clé de la règle appliquée, pour filtrer : « cj », « ca » (championnat jeune, adulte),
+ * « r0 », « r1 »…, « default », « base ».
  */
 function eng_rule_key(array $price)
 {
+    if ($price['source'] === 'champ') return $price['rule'] === 'jeune' ? 'cj' : 'ca';
     return $price['source'] === 'rule' ? 'r' . $price['rule'] : $price['source'];
 }
 

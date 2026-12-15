@@ -6,6 +6,10 @@
  * de départs), grille par défaut, tarif de base par départ, mention en pied de
  * reçu. La grille a une case par session de la compétition.
  *
+ * Mode championnat (départemental ou régional) : les archers dont le code club
+ * commence par le code du territoire paient un prix unique jeune ou adulte ;
+ * les autres suivent les règles.
+ *
  * L'aperçu en direct envoie le formulaire en cours (non enregistré) à cette
  * même page (action=preview) : le calcul reste celui de lib/pricing.php, sans
  * copie en JavaScript.
@@ -36,7 +40,7 @@ if ($action === 'preview') {
     echo json_encode([
         'total' => eng_money($p['total']),
         'label' => $p['label'],
-        'key'   => $p['rule'] === null ? null : (string) $keys[$p['rule']],
+        'key'   => $p['source'] === 'rule' ? (string) $keys[$p['rule']] : null,
         'short' => $p['short'],
     ]);
     exit;
@@ -63,6 +67,7 @@ if ($action === 'save') {
         'rules'   => eng_posted_rules($_POST),
         'note'    => (string) ($_POST['note'] ?? ''),
         'method'  => eng_clean_method($_POST['method'] ?? ''),
+        'champ'   => is_array($_POST['champ'] ?? null) ? $_POST['champ'] + ['on' => '', 'youngCls' => []] : ['on' => '', 'youngCls' => []],
     ];
 } else {
     $config = eng_load_config();
@@ -75,6 +80,7 @@ if ($action === 'save') {
         }, $config['rules']),
         'note'    => $config['note'],
         'method'  => $config['method'],
+        'champ'   => eng_champ_form($config['champ'], $org, array_keys($clss)),
     ];
     if (!empty($config['rules']) || !eng_grid_is_empty($config['default'])) {
         $warnings = eng_validate_config($config)['warnings'];
@@ -84,6 +90,23 @@ if ($action === 'save') {
 $flash = $_SESSION['ENG_FLASH'] ?? null;
 unset($_SESSION['ENG_FLASH']);
 if ($flash) $warnings = $flash['warnings'];
+
+/**
+ * Saisie du mode championnat à partir de la configuration enregistrée. Jamais
+ * configuré : code territoire tiré de l'organisateur et classes U.. cochées.
+ */
+function eng_champ_form(array $ch, $org, array $classes)
+{
+    $fresh = eng_champ_to_json($ch) === '';
+    return [
+        'on'       => $ch['on'] ? '1' : '',
+        'level'    => $ch['level'],
+        'prefix'   => $fresh ? eng_champ_prefix_from_org($org, $ch['level']) : $ch['prefix'],
+        'young'    => eng_amount_input($ch['young']),
+        'adult'    => eng_amount_input($ch['adult']),
+        'youngCls' => $fresh ? eng_champ_default_young($classes) : $ch['youngCls'],
+    ];
+}
 
 /**
  * Cases à cocher d'une liste de codes. Un code enregistré mais absent de la
@@ -97,6 +120,7 @@ function eng_chips($name, array $known, array $checked)
     }
     $html = '';
     foreach ($all as $code => $descr) {
+        $code = (string) $code;   // un code club tout en chiffres (1086197) devient une clé entière en PHP
         $on = in_array($code, $checked, true);
         $title = $descr === null ? 'Code absent de cette compétition' : $descr;
         $html .= '<label class="chip' . ($descr === null ? ' unknown' : '') . '" title="' . eng_h($title) . '">'
@@ -156,6 +180,12 @@ function eng_rule_block($i, array $r, array $divs, array $clss, array $clubs, $o
         . '<div class="field"><b>Classes</b> <small>aucune cochée = toutes</small><div class="chips">'
         . eng_chips($p . '[cls]', $clss, $cls) . '</div></div>'
         . eng_club_field($p, $r, $clubs, $org)
+        . '<label class="field prio"><input type="checkbox" name="' . $p . '[prio]" value="1"' . (!empty($r['prio']) ? ' checked' : '') . '> '
+        . '<b>Prioritaire sur le tarif championnat</b> <small>s\'applique aussi aux archers du territoire, avant le prix jeune / adulte '
+        . '(ex. club hôte moins cher).<br>Dans « Clubs » ci-dessus, choisissez soit <b>« Club organisateur »</b> si l\'organisateur '
+        . 'de la compétition est le club hôte, soit <b>« Clubs choisis »</b> en cochant le club hôte si l\'organisateur est un comité'
+        . (preg_match('/^\d+000$/', (string) $org) ? ' (c\'est le cas ici : ' . eng_h($org) . ', utilisez « Clubs choisis »)' : '')
+        . '.</small></label>'
         . '<div class="field"><b>Prix total selon le nombre de départs</b>'
         . eng_grid_inputs($p . '[grid]', is_array($r['grid'] ?? null) ? $r['grid'] : [], $sessions) . '</div>'
         . '</div>';
@@ -230,10 +260,20 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 #eng .help { color:var(--sous); font-size:12px; margin:0 0 10px; }
 #eng .savebar { display:flex; align-items:center; gap:12px; }
 #eng .dirty { color:var(--orange); display:none; }
+#eng .champ-row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; margin-top:8px; }
+#eng .champ-row label { display:flex; flex-direction:column; font-size:11px; color:var(--sous); }
+#eng .champ-row input[type=text] { width:90px; }
+#eng .champ-row input.amount { text-align:right; }
+#eng .switch { font-weight:600; cursor:pointer; }
+#eng .champ-body[hidden], #eng .champ-note[hidden] { display:none; }
+#eng label.prio { display:block; cursor:pointer; }
+#eng:not(.champ-mode) label.prio { display:none; }
+#eng .champ-note { background:var(--bleu-clair); border-radius:5px; padding:6px 10px; margin:0 0 10px; }
+#eng .card.champ-on { border-color:var(--bleu); box-shadow:0 0 0 2px var(--bleu-clair); }
 @media (max-width: 860px) { #eng .layout { flex-direction:column; } #eng .layout > .side { width:auto; position:static; } }
 </style>
 
-<div id="eng">
+<div id="eng"<?= !empty($form['champ']['on']) ? ' class="champ-mode"' : '' ?>>
     <?= eng_nav('tarifs') ?>
 
     <div class="banner">
@@ -260,9 +300,45 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 
         <div class="layout">
             <div class="main">
+                <?php $ch = $form['champ']; $chOn = !empty($ch['on']); ?>
+                <div class="card<?= $chOn ? ' champ-on' : '' ?>" id="champ">
+                    <h3>Mode championnat</h3>
+                    <div>
+                        <label class="switch"><input type="checkbox" name="champ[on]" value="1"<?= $chOn ? ' checked' : '' ?>>
+                            Championnat départemental ou régional</label>
+                        <p class="help" style="margin:4px 0 0">Un prix unique jeune ou adulte pour les archers du territoire, quel
+                            que soit le nombre de départs. Les archers des autres départements ou régions suivent les règles ci-dessous.</p>
+                        <div class="champ-body"<?= $chOn ? '' : ' hidden' ?>>
+                            <div class="champ-row">
+                                <label>Niveau
+                                    <select name="champ[level]" id="champ-level">
+                                        <?php foreach (eng_champ_levels() as $k => $l): ?><option value="<?= eng_h($k) ?>"<?= $k === ($ch['level'] ?? 'dep') ? ' selected' : '' ?>><?= eng_h($l) ?></option><?php endforeach; ?>
+                                    </select></label>
+                                <label>Code du territoire
+                                    <input type="text" inputmode="numeric" name="champ[prefix]" id="champ-prefix" maxlength="4"
+                                        value="<?= eng_h($ch['prefix'] ?? '') ?>" placeholder="1086"
+                                        data-dep="<?= eng_h(eng_champ_prefix_from_org($org, 'dep')) ?>" data-reg="<?= eng_h(eng_champ_prefix_from_org($org, 'reg')) ?>"></label>
+                                <label>Tarif jeune
+                                    <input type="text" class="amount" inputmode="decimal" name="champ[young]" value="<?= eng_h($ch['young'] ?? '') ?>" placeholder="7"></label>
+                                <label>Tarif adulte
+                                    <input type="text" class="amount" inputmode="decimal" name="champ[adult]" value="<?= eng_h($ch['adult'] ?? '') ?>" placeholder="10"></label>
+                            </div>
+                            <p class="help" style="margin:6px 0 0">Le code du territoire est le début du code club FFTA : 4 chiffres pour un
+                                département (1086 = Vienne, région 10), 2 pour une région (10). Organisateur de la compétition :
+                                <b><?= eng_h($org !== '' ? $org : 'non renseigné') ?></b>.
+                                <span id="champ-count" data-clubs="<?= eng_h(json_encode(array_map('strval', array_keys($clubs)))) ?>"></span></p>
+                            <div class="field"><b>Classes jeunes</b> <small>les autres classes paient le tarif adulte</small><div class="chips">
+                                <?= eng_chips('champ[youngCls]', $clss, is_array($ch['youngCls'] ?? null) ? array_map('strtoupper', $ch['youngCls']) : []) ?></div></div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="card">
                     <h3>Règles tarifaires</h3>
                     <div>
+                        <p class="champ-note" id="champ-note"<?= $chOn ? '' : ' hidden' ?>>Mode championnat actif : ces règles et la
+                            grille par défaut ne s'appliquent qu'aux archers <b>hors territoire</b>, sauf les règles cochées
+                            « Prioritaire sur le tarif championnat », qui passent aussi avant le prix jeune / adulte.</p>
                         <p class="help">Pour chaque archer, <b>la première règle qui correspond</b> à sa division, sa
                             classe et son club s'applique. L'ordre compte : placez les règles les plus précises en haut
                             (par exemple « Jeunes du club organisateur » avant « Jeunes »).</p>
@@ -336,7 +412,7 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
                             <select name="p_club">
                                 <?php if ($org !== ''): ?><option value="<?= eng_h($org) ?>">Club organisateur (<?= eng_h($org) ?>)</option><?php endif; ?>
                                 <option value="">Un autre club</option>
-                                <?php foreach ($clubs as $c => $d): if ($c === $org) continue; ?>
+                                <?php foreach ($clubs as $c => $d): if ((string) $c === $org) continue; ?>
                                 <option value="<?= eng_h($c) ?>"><?= eng_h($c . ($d !== '' ? ' — ' . $d : '')) ?></option>
                                 <?php endforeach; ?></select></label>
                         <label>Nombre de départs
@@ -391,6 +467,33 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
         if (!e.target.classList.contains('club-mode')) return;
         e.target.closest('.field').querySelector('.club-list').hidden = e.target.value !== 'list';
     });
+
+    // Mode championnat : bloc replié quand il est coupé, code territoire proposé selon le niveau.
+    var champ = document.getElementById('champ');
+    var chOn = form.elements['champ[on]'];
+    var chPrefix = document.getElementById('champ-prefix');
+    var chCount = document.getElementById('champ-count');
+    var chClubs = JSON.parse(chCount.dataset.clubs || '[]');
+    function champUi() {
+        champ.querySelector('.champ-body').hidden = !chOn.checked;
+        document.getElementById('champ-note').hidden = !chOn.checked;
+        champ.classList.toggle('champ-on', chOn.checked);
+        document.getElementById('eng').classList.toggle('champ-mode', chOn.checked);
+        var p = chPrefix.value.replace(/\D/g, '');
+        var n = p === '' ? 0 : chClubs.filter(function (c) { return c.indexOf(p) === 0; }).length;
+        chCount.textContent = p === '' ? '' : n + ' club' + (n > 1 ? 's' : '') + ' de la compétition sur ' + chClubs.length
+            + (n > 1 ? ' commencent' : ' commence') + ' par ' + p + '.';
+    }
+    chOn.addEventListener('change', champUi);
+    chPrefix.addEventListener('input', champUi);
+    document.getElementById('champ-level').addEventListener('change', function (e) {
+        var other = e.target.value === 'reg' ? 'dep' : 'reg';
+        if (chPrefix.value === '' || chPrefix.value === chPrefix.dataset[other]) chPrefix.value = chPrefix.dataset[e.target.value] || '';
+        chPrefix.maxLength = e.target.value === 'reg' ? 2 : 4;
+        champUi();
+    });
+    chPrefix.maxLength = document.getElementById('champ-level').value === 'reg' ? 2 : 4;
+    champUi();
 
     var suggest = document.getElementById('note-suggest');
     suggest.addEventListener('click', function () {

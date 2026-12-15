@@ -6,7 +6,9 @@ Depuis la version 1.3.0, `EngagementConfig` a une colonne `EcReceiptNote` (menti
 automatiquement à la première ouverture d'une page du module. Les règles tarifaires (`EcRules`, JSON) portent leur
 critère de club (`club` : `all`, `org`, `other` ou `list`, et `clubs` : codes de club) ; une règle enregistrée avant
 la 1.3.0 vaut « tous les clubs ». Colonne `EcPayMethod` (mode de paiement proposé par défaut, `especes` au départ),
-ajoutée de la même façon par la version suivant la 1.6.5.
+ajoutée de la même façon par la version suivant la 1.6.5. Depuis la 1.9.0, colonne `EcChamp` (mode championnat, JSON :
+`on`, `level` `dep`/`reg`, `prefix` début du code club, `young`, `adult`, `youngCls` classes jeunes ; vide tant que le
+mode n'a jamais été réglé) ; une règle peut porter `prio` (prioritaire sur le tarif championnat).
 
 **Type de cible sur la page Participants d'IANSEO** (option) : `participants-faces.php` change `Entries.EnTargetFace`
 et les horodatages de l'inscription (`EnTimestamp`, `EnMainInfoUpdate`), comme la fiche de l'archer d'IANSEO

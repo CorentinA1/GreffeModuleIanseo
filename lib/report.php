@@ -91,9 +91,12 @@ function eng_report(array $accounts)
     uasort($r['clubs'], function ($x, $y) {
         return strcasecmp($x['name'], $y['name']) ?: strcmp($x['code'], $y['code']);
     });
-    // Règles dans l'ordre de la configuration (r0, r1… r10), puis défaut, puis base.
+    // Championnat (jeune, adulte), puis règles dans l'ordre de la configuration (r0, r1… r10), puis défaut, puis base.
     uksort($r['rules'], function ($x, $y) {
-        $rank = function ($k) { return $k[0] === 'r' ? intval(substr($k, 1)) : ($k === 'default' ? 10000 : 10001); };
+        $rank = function ($k) {
+            if ($k === 'cj' || $k === 'ca') return $k === 'cj' ? -2 : -1;
+            return $k[0] === 'r' ? intval(substr($k, 1)) : ($k === 'default' ? 10000 : 10001);
+        };
         return $rank($x) <=> $rank($y);
     });
     ksort($r['counts']);
