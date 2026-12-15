@@ -13,6 +13,15 @@ if (!empty($on) && !empty($_SESSION['TourId'])
     require_once __DIR__ . '/lib/menu-position.php';
     $grEnHaut = eng_menu_position() === 'barre';
 
+    // Page Participants d'IANSEO : type de cible modifiable sur chaque ligne (option de la page Paramètres). Le script
+    // est ajouté à la page ; Partecipants/index.php n'est pas modifié. Droit d'écriture, comme la fiche de l'archer.
+    if (preg_match('#/Partecipants/index\.php$#', (string) ($_SERVER['SCRIPT_NAME'] ?? ''))
+        && subFeatureAcl($acl, AclParticipants, 'pEntries') >= AclReadWrite && eng_faces_inline()) {
+        $grJs = __DIR__ . '/js/participants-faces.js';
+        echo '<script src="' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/js/participants-faces.js?v=' . @filemtime($grJs)
+            . '" data-api="' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/participants-faces.php" defer></script>';
+    }
+
     // Même clé partout ('Greffe') : le premier élément est le titre du sous-menu.
     if (!isset($ret['MODS']['Greffe'])) $ret['MODS']['Greffe'][] = 'Greffe';
 

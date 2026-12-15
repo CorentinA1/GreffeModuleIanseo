@@ -1,5 +1,32 @@
 # Nouveautés de chaque version
 
+## 1.8.0
+
+- **Plan de terrain (PDF)**, onglet Éditions, pensé pour le TAE : vue de dessus, le pas de tir en bas, chaque cible
+  tracée à sa distance avec ses blasons, graduations tous les 10 m jusqu'à la cible la plus loin (et 18 m…), cible
+  sans archer grisée à la distance de la précédente, nombre de buttes par distance. Plan détaillé (lettres, CL / CO,
+  légende sous chaque butte, 25 cibles par page) ou **version simplifiée** (case à cocher) : les cibles semblables
+  qui se suivent regroupées en bandes « Cibles 1 à 24 · 70 m · 122 », une page par départ ; la description reste
+  dans la bande quand elle y tient, sinon elle est écrite à la verticale dans le couloir de tir (une cible seule reste
+  lisible).
+- **Onglet Éditions réorganisé** : un seul choix de départ en haut de la page, pour toutes les listes et tous les
+  plans ; quatre sections (Listes des participants, Plans de cible, Clubs et remise des prix, Trésorier) ; une carte
+  compacte par édition, options repliées.
+- **Onglet Éditions : section « Plans de cible »**, un seul choix de départ pour les trois plans. Nouveaux noms :
+  « Plan de cible avec blasons » devient **Liste par cible**, « Plan de cible illustré » devient **Plan des blasons — Salle 18 m / 25 m** ; le plan de terrain porte la mention **TAE**.
+- **Plan des blasons** : avec un blason par archer (40, 80 réduit poulies), toutes les places du départ sont
+  dessinées, libres en pâle ; **à 3 archers par cible, en triangle** (un en haut, deux en bas, annexe 4 du règlement
+  FFTA).
+- **Blason Vegas** (« TrgVegasFR » du module BlasonsMultiDeparts, et Vegas réduit d'IANSEO) : dessiné en triangle de
+  trois spots sur le plan des blasons et le plan de terrain, posé comme un 40 (un par archer). Un même blason sert aux
+  classiques et aux poulies : la **division de l'archer** est notée, **V40 (CL)** ou **V40 (CO)** dans la liste par
+  cible et les légendes, CL / CO sous chaque Vegas comme sous un trispot. Il était dessiné comme un simple blason de 40.
+- **Page Participants d'IANSEO : type de cible modifiable sur chaque ligne** (option de la page Paramètres,
+  administrateur) : un clic sur la colonne Type de cible ouvre une liste, comme pour la classe, avec les types prévus
+  pour la division et la classe de l'archer. IANSEO n'est pas modifié : le module ajoute la liste à sa page.
+- **Médailles à prévoir** : le choix « pas de médaille pour un archer seul dans sa catégorie » est retiré ; un archer
+  seul reçoit l'or.
+
 ## 1.7.1.0
 
 - **Page « Sauvegarde » renommée « Paramètres »** : mêmes sauvegardes et imports, et la place du menu (ci-dessous).

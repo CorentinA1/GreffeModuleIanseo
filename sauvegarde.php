@@ -9,6 +9,7 @@
  *   POST action=apply    import confirmé, recalculé sur la base du moment, en une transaction
  *   POST action=forget   abandon de l'import en attente
  *   POST action=menu     place du menu « Greffe » dans IANSEO (administrateur ; lib/menu-position.php)
+ *   POST action=faces    type de cible modifiable sur la page Participants d'IANSEO (administrateur ; participants-faces.php)
  *
  * Les tarifs et paiements ne sont pas dans l'export de compétition d'IANSEO :
  * ce fichier les garde à part, ou les passe d'un serveur à l'autre (dev vers
@@ -91,6 +92,19 @@ if ($action === 'preview') {
     }
     $_SESSION['ENG_FLASH_SAVE'] = $msg;
     header('Location: ' . $self . '#menu');
+    exit;
+} elseif ($action === 'faces') {
+    eng_check_token();
+    $on = !empty($_POST['faces_inline']);
+    if (!$menuAdmin) {
+        $msg = ['err', 'Seul l\'administrateur peut changer ce réglage.'];
+    } elseif (!eng_faces_set_inline($on)) {
+        $msg = ['err', 'Réglage non enregistré : le dossier du module n\'est pas accessible en écriture.'];
+    } else {
+        $msg = ['ok', 'Page Participants d\'IANSEO : type de cible ' . ($on ? 'modifiable sur chaque ligne.' : 'modifiable seulement dans la fiche de l\'archer (comme IANSEO).')];
+    }
+    $_SESSION['ENG_FLASH_SAVE'] = $msg;
+    header('Location: ' . $self . '#faces');
     exit;
 } elseif ($action === 'forget') {
     eng_check_token();
@@ -346,6 +360,21 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
                 <?php endforeach; ?>
                 <button type="submit" class="primary">Enregistrer</button>
                 <span class="sub">Visible au prochain affichage d'une page.</span>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" id="faces">
+        <h3>Page Participants d'IANSEO</h3>
+        <div>
+            <p class="help">IANSEO ne permet de changer le type de cible d'un archer que dans sa fiche (double-clic sur la
+                ligne). Activé, un clic sur la colonne <b>Type de cible</b> ouvre une liste, comme pour la classe : les types
+                prévus pour la division et la classe de l'archer. Réglage du serveur ; IANSEO n'est pas modifié.</p>
+            <form method="post" action="<?= eng_h($self) ?>">
+                <?= eng_token_field() ?><input type="hidden" name="action" value="faces">
+                <label class="check"><input type="checkbox" name="faces_inline" value="1"<?= eng_faces_inline() ? ' checked' : '' ?>>
+                    <div>Type de cible modifiable sur chaque ligne<span>Participants › Liste (simple) ; droit « Participants » en écriture.</span></div></label>
+                <button type="submit" class="primary">Enregistrer</button>
             </form>
         </div>
     </div>

@@ -261,7 +261,7 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
         <div class="kpi waived"><span>Exonéré · <?= $tot['nwaived'] ?> archer<?= $tot['nwaived'] > 1 ? 's' : '' ?></span><b><?= eng_money($tot['waived']) ?></b></div>
     </div>
 
-    <div class="bar print">Liste papier du greffe, plan de cible avec blasons, récapitulatifs de clubs :
+    <div class="bar print">Liste papier du greffe, plans de cible, récapitulatifs de clubs :
         <a href="<?= eng_h($ENG_ROOT . 'editions.php' . ($f['ses'] > 0 ? '?depart=' . $f['ses'] : '')) ?>"><b>onglet Éditions →</b></a></div>
 
     <?php if ($clubUnpaid): ?>

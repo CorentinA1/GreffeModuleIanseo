@@ -2,7 +2,8 @@
 /**
  * medailles.php — GREFFE : médailles or, argent, bronze à prévoir pour la remise des prix (PDF).
  *
- *   ?seul=0    pas de médaille pour un archer seul dans sa catégorie (défaut : il reçoit l'or)
+ * Un archer seul dans sa catégorie reçoit l'or (le choix « pas de médaille » de la 1.6.5 est retiré en 1.8.0, à la
+ * demande de l'utilisateur : il ne servait pas ; eng_medals_table() garde son paramètre).
  *
  * Nombre d'archers de chaque catégorie de la compétition (classe et arme, comme la liste par catégories), tous
  * départs confondus, placés ou non ; médailles par catégorie : lib/medals.php.
@@ -13,8 +14,7 @@ require_once __DIR__ . '/lib/participants.php';
 require_once __DIR__ . '/lib/medals.php';
 
 $tour = eng_tournament();
-$solo = ($_GET['seul'] ?? '') !== '0';
-$med  = eng_medals_table(eng_part_load($ENG_TOUR, 0), $solo);
+$med  = eng_medals_table(eng_part_load($ENG_TOUR, 0), true);
 [$nArch, $gold, $silver, $bronze] = $med['total'];
 $nCat = count($med['cats']);
 
@@ -27,7 +27,7 @@ $pdf->SetTextColor(90, 90, 90);
 $pdf->MultiCell($W, 4.5, $nCat . ' catégorie' . ($nCat > 1 ? 's' : '') . ' · ' . $nArch . ' archer' . ($nArch > 1 ? 's' : '')
     . ' · édité le ' . eng_local_time(eng_db_now(), 'd/m/Y à H:i')
     . "\nUne médaille par place sur le podium, dans la limite des archers de la catégorie : l'or dès un archer, "
-    . "l'argent dès deux, le bronze dès trois" . ($solo ? '.' : ' ; pas de médaille pour un archer seul dans sa catégorie.')
+    . "l'argent dès deux, le bronze dès trois."
     . " Les égalités ne sont pas prévues.", 0, 'L');
 $pdf->SetTextColor(0, 0, 0);
 $pdf->SetY($pdf->GetY() + 3);

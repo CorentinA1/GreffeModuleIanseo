@@ -8,6 +8,10 @@ critère de club (`club` : `all`, `org`, `other` ou `list`, et `clubs` : codes d
 la 1.3.0 vaut « tous les clubs ». Colonne `EcPayMethod` (mode de paiement proposé par défaut, `especes` au départ),
 ajoutée de la même façon par la version suivant la 1.6.5.
 
+**Type de cible sur la page Participants d'IANSEO** (option) : `participants-faces.php` change `Entries.EnTargetFace`
+et les horodatages de l'inscription (`EnTimestamp`, `EnMainInfoUpdate`), comme la fiche de l'archer d'IANSEO
+(`Partecipants/PopEdit.php`), et seulement vers un type prévu pour sa division et sa classe (`getTargets()` d'IANSEO).
+
 La page **Paramètres** écrit deux fichiers JSON (format `greffe-ianseo`, version 1), chacun avec la compétition
 d'origine et un champ `content` :
 - `tarifs` : règles, grille par défaut, tarif de base, mention de reçu ;

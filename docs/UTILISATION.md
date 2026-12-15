@@ -74,10 +74,19 @@ Signalements ⚠ :
 
 ## 3. Éditions (Modules → Greffe → Éditions)
 
-Toutes les éditions PDF du module sur une page, rangées par moment du concours. Accessible en **lecture** :
-un bénévole qui n'a que la lecture sur les participants peut imprimer.
+Toutes les éditions PDF du module sur une page. Accessible en **lecture** : un bénévole qui n'a que la lecture sur
+les participants peut imprimer.
 
-![Page Éditions : à la table de greffe, pour les clubs, après le concours](img/editions.png)
+- **Un seul choix de départ**, en haut de la page (« Tous les départs » ou un départ) : il vaut pour les listes des
+  participants et les plans de cible, au moment du clic sur **Éditer**.
+- **Quatre sections** : Listes des participants (liste papier, par clubs, par catégories, par ordre alphabétique) ·
+  Plans de cible (liste par cible, plan des blasons, plan de terrain) · Clubs et remise des prix (récapitulatifs,
+  médailles) · Trésorier (bilan, état des chèques, état complet).
+- **Une carte par édition** : son titre, une ligne d'explication, le bouton **Éditer** ; les réglages moins courants
+  sont repliés sous **Options** (liste papier : archers, tri, une page par départ ; une page par club ou par
+  catégorie ; plan de terrain simplifié).
+
+![Page Éditions : choix du départ, listes des participants, plans de cible, clubs et remise des prix, trésorier](img/editions.png)
 
 - **Liste papier du greffe** (à la table de greffe), bouton « Éditer la liste ». Une ligne par archer :
   licence, club, départ(s), **cible** (« 3B » ; tous départs : ses cibles dans l'ordre des départs, « 3B, 12A » ;
@@ -85,7 +94,8 @@ un bénévole qui n'a que la lecture sur les participants peut imprimer.
   colonne par moyen de paiement** (Espèces, Chèque, CB, Virement, Exonéré), vides pour cocher le règlement à la main.
   Un paiement déjà enregistré y figure par sa date, dans la colonne de son moyen.
   Total en bas de chaque liste. Choix :
-  - **Tous les départs confondus**, **Par départ** (une page par départ, puis les archers non placés) ou **un seul départ** ;
+  - **Tous les départs confondus**, **Par départ** (case « Une page par départ » des options, avec tous les départs : une
+    page par départ, puis les archers non placés) ou **un seul départ** (choix du départ en haut de page) ;
   - **Tous les archers** ou **seulement ceux qui doivent encore** ;
   - **tri par nom** ou **par club**.
 
@@ -115,8 +125,12 @@ un bénévole qui n'a que la lecture sur les participants peut imprimer.
   *La feuille du départ 2 : six archers y règlent ; quatre autres, inscrits aussi au départ 1, sont rappelés en bas
   avec ce qu'il leur restait à régler à l'impression.*
 
-- **Plan de cible avec blasons** (à la table de greffe), bouton « Éditer le plan », pour tous les départs ou un seul. C'est le plan de cible d'IANSEO (Participants › Impressions › par cible « + Type de cible »), mais le
-  blason de chaque archer y est écrit en code court, d'après le blason à poser sur la butte :
+**Plans de cible** : un seul choix de départ (tous ou un seul), qui vaut pour les trois plans, puis le bouton
+« Éditer » du plan voulu.
+
+- **Liste par cible** (liste, portrait). C'est le plan de cible d'IANSEO (Participants › Impressions › par cible
+  « + Type de cible »), mais le blason de chaque archer y est écrit en code court, d'après le blason à poser sur la
+  butte :
 
   | Code | Blason |
   |---|---|
@@ -128,34 +142,57 @@ un bénévole qui n'a que la lecture sur les participants peut imprimer.
   Un autre type de blason garde son libellé. La légende, en fin de document, donne les libellés IANSEO derrière
   chaque code : deux blasons identiques sur la butte (« Blason Unique 60cm » et « … Néo-licenciés ») ont le même code.
 
-
-  ![Plan de cible du départ 1 d'un concours extérieur, blasons en code court](img/plan-blasons.png)
+  ![Liste par cible du départ 1 d'un concours extérieur, blasons en code court](img/plan-blasons.png)
 
   *Le départ 1 d'un concours extérieur : 80 pour les jeunes, 122, et 80 (CO) pour les poulies.*
 
-- **Plan de cible illustré** (à la table de greffe), bouton « Éditer le plan illustré », pour tous les départs ou un
-  seul : A4 paysage, **une page par départ**, avec l'en-tête et le pied de page des PDF d'IANSEO. Chaque cible est une
-  butte carrée, à l'échelle, avec les **blasons à y poser dessinés** d'après leur définition dans IANSEO : un grand
-  blason pour les 4 archers (122, 80), un par colonne pour un 60, un par archer pour un 40 ou un trispot. Disposition
-  du plan de cible visuel d'IANSEO : colonne A/C à gauche, B/D à droite ; la lettre de l'archer au-dessus de son
-  blason, et sous un trispot **CL** (classique) ou **CO** (poulie) en gras. Sous chaque butte, en gras, ses blasons en code court et leurs archers (« 122 : A B C D », « T40 (CL) : A C »).
+- **Plan des blasons — Salle 18 m / 25 m** (dessin, paysage) : une page par départ, avec l'en-tête et le pied de page des PDF d'IANSEO.
+  Chaque cible est une butte carrée, à l'échelle, avec les **blasons à y poser dessinés** d'après leur définition dans
+  IANSEO : un grand blason pour les 4 archers (122, 80), un par colonne pour un 60, un par archer pour un 40, un 80
+  réduit (poulies) ou un trispot. Disposition du plan de cible visuel d'IANSEO : colonne A/C à gauche, B/D à droite ;
+  la lettre de l'archer au-dessus de son blason, et sous un trispot **CL** (classique) ou **CO** (poulie) en gras.
+  Sous chaque butte, en gras, ses blasons en code court et leurs archers (« 122 : A B C D », « T40 (CL) : A C »).
   Dans l'en-tête, en gras, la **distance** des archers de la butte, d'après Participants › Distances : « 10 m » pour
   des U11, « 70 m » en TAE, « 50 / 30 m » pour deux distances ou une butte qui en mélange. En discipline de parcours
-  (campagne, nature, 3D), pas de distance : elle change à chaque cible. Comme dans le plan de cible visuel, une **place libre** dans une colonne qui a déjà un archer
-  reçoit le blason de cette colonne **en pâle** : il faut le poser quand même. Une colonne sans archer reste vide, une
-  cible sans archer aussi. Pas de nom d'archer. **Au plus 18 cibles par page**, pour rester lisible : un départ plus grand continue sur les
-  pages suivantes (38 cibles : 3 pages de 13, 13 et 12 cibles), avec des buttes de même taille ; le titre indique
-  « cibles 1 à 13 (page 1/3) ».
+  (campagne, nature, 3D), pas de distance : elle change à chaque cible.
+  - **Places libres** : comme dans le plan de cible visuel, une place libre dans une colonne qui a déjà un archer
+    reçoit le blason de cette colonne **en pâle** : il faut le poser quand même. Une colonne sans archer reste vide,
+    une cible sans archer aussi.
+  - **Un blason par archer** (40, 80 réduit…) : toutes les places du départ sont dessinées, d'après le nombre
+    d'archers par cible. **À 3 archers par cible, les blasons sont en triangle** : un en haut (B), deux en bas (A et
+    C), comme dans l'annexe 4 du règlement FFTA. À 4 archers : deux en haut, deux en bas.
+  - Pas de nom d'archer. **Au plus 18 cibles par page**, pour rester lisible : un départ plus grand continue sur les
+    pages suivantes (38 cibles : 3 pages de 13, 13 et 12 cibles), avec des buttes de même taille ; le titre indique
+    « cibles 1 à 13 (page 1/3) ».
 
-  ![Plan de cible illustré du départ 1 d'un concours extérieur](img/plan-illustre.png)
+  ![Plan des blasons du départ 1 d'un concours extérieur](img/plan-illustre.png)
 
   *Le départ 1 du concours de démonstration : 80 pour les jeunes, 122, 80 (CO) pour les poulies ; cibles 8 à 12 libres.*
 
+- **Plan de terrain — TAE** (vue de dessus, paysage) : le **pas de tir** en bas, chaque cible tracée **à
+  sa distance**, avec ses blasons, et sous le pas de tir son numéro. Graduations tous les 10 m jusqu'à la cible la
+  plus loin, plus une ligne à chaque autre distance utilisée (18 m…) : un concours tout à 18 m n'a que les lignes 10 et
+  18 m. Une **cible sans archer** est grisée, à la distance de la cible qui la précède sur le pas de tir. En bas, le
+  **nombre de buttes par distance** (« 70 m : 6 buttes · 50 m : 7 buttes · libres : 3 »).
+  - **Plan détaillé** (par défaut) : une butte par cible, avec les lettres des archers, CL / CO sous les trispots et
+    la légende « 40 : A B C » sous chaque butte. Au plus 25 cibles par page.
+  - **Version simplifiée** (case à cocher) : les cibles qui se suivent à la même distance avec les mêmes blasons sont
+    regroupées en **une bande** (« Cibles 1 à 24 · 70 m · 122 ») avec un seul dessin de butte, un couloir teinté
+    jusqu'au pas de tir et une accolade « 1 – 24 » sous le pas de tir. Une page par départ, même avec beaucoup de
+    cibles. Quand le texte ne tient pas dans la bande, il passe dessous.
+
+  ![Plan de terrain détaillé du départ 1 du concours de démonstration](img/plan-terrain.png)
+
+  *Plan détaillé : les buttes de 40 à 70 m, cibles 8 à 12 libres.*
+
+  ![Plan de terrain simplifié du même départ](img/plan-terrain-simple.png)
+
+  *Version simplifiée du même départ : les cibles semblables regroupées en bandes.*
 - **Récapitulatif d'un club** (pour les clubs) : le club se choisit dans la liste ; **Récapitulatifs de tous les clubs** : un par club, dans un seul PDF.
 - **Médailles à prévoir** (pour la remise des prix) : le nombre de médailles or, argent et bronze à commander. Chaque
   catégorie d'IANSEO (classe et arme) reçoit une médaille par place sur le podium, dans la limite de ses archers :
   l'or dès un archer, l'argent dès deux, le bronze dès trois. Tous les départs comptent, placés ou non ; un archer
-  inscrit à deux départs compte une fois. Au choix, pas de médaille pour un archer seul dans sa catégorie. Les
+  inscrit à deux départs compte une fois ; un archer seul dans sa catégorie reçoit l'or. Les
   égalités au classement ne sont pas prévues : garder quelques médailles de réserve.
 - **Bilan financier**, **État des chèques** (s'il y a des chèques) et **État complet** (après le concours) : les mêmes PDF que dans Rapport - Bilan, qui garde ses boutons.
 - Le **reçu d'un archer** reste sur sa ligne, dans Paiements.
@@ -272,6 +309,12 @@ serveur de test vers celui de la compétition).
   d'IANSEO (groupes séparés par des traits). Réglage du serveur : il vaut pour toutes les compétitions et tous les
   utilisateurs, et il est gardé par les mises à jour du module (fichier `menu.local.json` dans le dossier du module).
   IANSEO n'est pas modifié : le module range seulement son propre menu.
+- **Page Participants d'IANSEO** (administrateur seulement) : case **Type de cible modifiable sur chaque ligne**.
+  IANSEO ne change le type de cible d'un archer que dans sa fiche (double-clic sur la ligne) ; activée, un **clic sur la
+  colonne Type de cible** de Participants › Liste (simple) ouvre une liste, comme pour la classe, avec les types prévus
+  pour la division et la classe de l'archer (Échap pour annuler). Droit « Participants » en écriture. Réglage du
+  serveur, gardé par les mises à jour (même fichier `menu.local.json`) ; IANSEO n'est pas modifié : le module ajoute
+  la liste à sa page.
 
 ## Droits d'accès
 

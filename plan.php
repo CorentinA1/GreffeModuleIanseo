@@ -1,6 +1,6 @@
 <?php
 /**
- * plan.php — GREFFE : plan de cible avec les blasons, en codes courts (PDF).
+ * plan.php — GREFFE : liste par cible : le plan de cible d'IANSEO, blasons en codes courts (PDF).
  *
  *   ?depart=<n>     le plan d'un départ (défaut : tous les départs)
  *
@@ -28,7 +28,7 @@ $_REQUEST['tf'] = 1;
 
 // Blason de chaque place (départ, cible, lettre) : la requête de l'état ne donne que le libellé.
 $faces = [];
-$rs = safe_r_sql("SELECT QuSession, QuTarget, QuLetter, TfName, TfT1, TfW1
+$rs = safe_r_sql("SELECT QuSession, QuTarget, QuLetter, TfName, TfT1, TfW1, TRIM(EnDivision) AS EnDiv
     FROM Qualifications
     INNER JOIN Entries ON EnId = QuId AND EnTournament = " . StrSafe_DB($ENG_TOUR) . "
     INNER JOIN TargetFaces ON TfTournament = EnTournament AND TfId = EnTargetFace
@@ -49,7 +49,7 @@ foreach ($PdfData->Data['Items'] as $ev => $rows) {
         $count[intval($row->Session)] = ($count[intval($row->Session)] ?? 0) + 1;
         if (!$f) continue;
         $name = get_text($f->TfName, 'Tournament', '', true);
-        $code = eng_face_code($f->TfT1, $f->TfW1, $name);
+        $code = eng_face_code($f->TfT1, $f->TfW1, $name, $f->EnDiv);
         $PdfData->Data['Items'][$ev][$i]->TfName = $code;
         if ($code !== $name) $legend[$code][$name] = true;
     }
@@ -84,4 +84,4 @@ if ($legend) {
     }
 }
 
-$pdf->Output('plan-cibles-blasons' . ($scope ? '_depart-' . $scope : '') . '.pdf', 'I');
+$pdf->Output('liste-par-cible' . ($scope ? '_depart-' . $scope : '') . '.pdf', 'I');

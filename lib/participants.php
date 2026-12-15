@@ -50,7 +50,7 @@ function eng_part_load($tourId, $scope)
             'club_name' => (string) $r->CoName,
             'ses'       => intval($r->QuSession),
             'target'    => (string) $r->Target,
-            'face'      => $r->TfName !== null ? eng_face_code($r->TfT1, $r->TfW1, get_text($r->TfName, 'Tournament', '', true)) : '',
+            'face'      => $r->TfName !== null ? eng_face_code($r->TfT1, $r->TfW1, get_text($r->TfName, 'Tournament', '', true), $r->EnDivision) : '',
         ];
     }
     return $rows;
