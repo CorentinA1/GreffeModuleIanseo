@@ -25,7 +25,7 @@ $payUrl   = $ENG_ROOT . 'paiements.php';
 /** « NOM Prénom », ou la mention d'une inscription supprimée. */
 function eng_who(array $a)
 {
-    return $a['n'] === 0 ? '(inscription supprimée)' : trim(mb_strtoupper($a['name']) . ' ' . $a['first']);
+    return eng_account_label($a);
 }
 
 /**
@@ -40,18 +40,20 @@ function eng_report_sections(array $r, array $methods, $payUrl)
     $t = $r['totals'];
     $money = function ($label, $w = 14) { return [$label, $w, 'R', 'money']; };
     $int = function ($label, $w = 9) { return [$label, $w, 'R', 'int']; };
-    $amountCols = [$int('Archers'), $int('Inscriptions', 11), $money('Dû'), $money('Encaissé'), $money('Exonéré'), $money('Reste')];
+    $amountCols = [$int(eng_unit_title(null)), $int('Inscriptions', 11), $money('Dû'), $money('Encaissé'), $money('Exonéré'), $money('Reste')];
     $amountVals = function ($l) { return [$l['archers'], $l['departs'], $l['due'], $l['paid'], $l['waived'], $l['left']]; };
     $s = [];
 
     $rows = [
-        ['Archers', $t['archers'], null],
-        ['Inscriptions (départs)', $t['departs'], null],
+        [eng_unit_title(null), $t['archers'], null],
+    ];
+    if (eng_unit(1) !== 'équipe') $rows[] = ['Inscriptions (départs)', $t['departs'], null];
+    $rows = array_merge($rows, [
         ['Total dû', null, $t['due']],
         ['Encaissé', null, $t['paid']],
         ['Exonéré', null, $t['waived']],
-        ['Reste à encaisser (' . $t['unpaid'] . ' archer' . ($t['unpaid'] > 1 ? 's' : '') . ' non payé' . ($t['unpaid'] > 1 ? 's' : '') . ')', null, $t['left']],
-    ];
+        ['Reste à encaisser (' . eng_unpaid_text($t['unpaid']) . ')', null, $t['left']],
+    ]);
     if ($t['over'] > 0) $rows[] = ['Trop-perçu (à rembourser ou régulariser)', null, $t['over']];
     $s[] = ['id' => 'synthese', 'title' => 'Synthèse',
         'cols' => [['Indicateur', 50, 'L', 'text'], $int('Nombre', 12), $money('Montant', 16)], 'rows' => $rows];
@@ -80,20 +82,26 @@ function eng_report_sections(array $r, array $methods, $payUrl)
     $s[] = ['id' => 'regles', 'title' => 'Par règle tarifaire',
         'cols' => array_merge([['Règle', 41, 'L', 'text']], $amountCols), 'rows' => $rows];
 
+    $team = eng_unit(1) === 'équipe';   // manche TDM : une équipe = une inscription
     $rows = [];
-    foreach ($r['counts'] as $n => $l) $rows[] = array_merge([$n . ' départ' . ($n > 1 ? 's' : '')], $amountVals($l));
-    $s[] = ['id' => 'departs', 'title' => 'Par nombre de départs',
+    if (!$team) foreach ($r['counts'] as $n => $l) $rows[] = array_merge([$n . ' départ' . ($n > 1 ? 's' : '')], $amountVals($l));
+    if (!$team) $s[] = ['id' => 'departs', 'title' => 'Par nombre de départs',
         'cols' => array_merge([['Nombre de départs', 41, 'L', 'text']], $amountCols), 'rows' => $rows];
 
     $rows = [];
     foreach ($r['sessions'] as $n => $l) $rows[] = [$n ? 'Départ ' . $n : 'Non placé', $l['entries'], $l['archers'], $l['unpaid']];
     $s[] = ['id' => 'sessions', 'title' => 'Par départ (session)',
-        'cols' => [['Départ', 41, 'L', 'text'], $int('Inscriptions', 14), $int('Archers', 14), $int('Non payés', 14)], 'rows' => $rows,
-        'note' => 'Un archer à plusieurs départs compte dans chacun de ses départs.'];
+        'cols' => [['Départ', 41, 'L', 'text'], $int('Inscriptions', 14), $int(eng_unit_title(null), 14), $int('Non payés', 14)], 'rows' => $rows,
+        'note' => $team ? '' : 'Un archer à plusieurs départs compte dans chacun de ses départs.'];
 
-    $person = [['Archer', 30, 'L', 'text'], ['Licence', 12, 'L', 'text'], ['Club', 26, 'L', 'text']];
-    $base = function ($a) use ($payUrl) {
-        return [eng_who($a), $a['code'] !== '' ? $a['code'] : '—', $a['club_name']]
+    // Équipe : son nom, sa catégorie et ses archers (les noms d'équipe se répètent d'une catégorie à l'autre).
+    $person = $team
+        ? [['Équipe', 30, 'L', 'text'], ['Catégorie', 16, 'L', 'text'], ['Archers', 34, 'L', 'text']]
+        : [[eng_unit_title(1), 30, 'L', 'text'], ['Licence', 12, 'L', 'text'], ['Club', 26, 'L', 'text']];
+    $base = function ($a) use ($payUrl, $team) {
+        return ($team
+            ? [eng_who($a), $a['team']['cat_name'], eng_team_members_text($a)]
+            : [eng_who($a), $a['code'] !== '' ? $a['code'] : '—', $a['club_name']])
             + ['_href' => $payUrl . '?q=' . rawurlencode($a['key']) . '#a-' . rawurlencode($a['key'])];
     };
     $list = function ($id, $title, $key, array $extraCols, $extra, $note = '') use ($r, $person, $base, &$s) {
@@ -107,18 +115,24 @@ function eng_report_sections(array $r, array $methods, $payUrl)
         $s[] = ['id' => $id, 'title' => $title . ' (' . count($rows) . ')', 'cols' => array_merge($person, $extraCols),
             'rows' => $rows, 'empty' => 'Aucun.', 'note' => $note];
     };
-    $list('impayes', 'Impayés', 'unpaid', [['Départ(s)', 9, 'L', 'text'], $money('Dû')], function ($a) {
+    $list('impayes', 'Impayés', 'unpaid', [[$team ? 'Départ' : 'Départ(s)', 9, 'L', 'text'], $money('Dû')], function ($a) {
         return [eng_sessions_text($a), $a['due']];
     });
     $list('ecarts', 'Comptes en écart', 'diff', [$money('Payé'), $money('Dû'), $money('Écart')], function ($a) {
         return [(float) $a['payment']['EpAmount'], $a['due'], $a['diff']];
     }, 'Écart positif : reste à encaisser. Écart négatif : trop-perçu.');
-    $list('sansregle', 'Archers sans règle', 'norule', [['Catégorie', 16, 'L', 'text'], ['Tarif appliqué', 18, 'L', 'text'], $money('Dû')], function ($a) {
+    if ($team) {
+        $list('sansregle', 'Équipes sans prix de catégorie', 'norule', [['Tarif appliqué', 18, 'L', 'text'], $money('Dû')], function ($a) {
+            return [$a['price']['label'], $a['due']];
+        }, 'Aucun prix saisi pour leur catégorie : prix par défaut appliqué, ou rien. Complétez les prix dans Tarifs.');
+    } else {
+    $list('sansregle', eng_unit_title(null) . ' sans règle', 'norule', [['Catégorie', 16, 'L', 'text'], ['Tarif appliqué', 18, 'L', 'text'], $money('Dû')], function ($a) {
         return [implode(' / ', $a['cats']), $a['price']['label'], $a['due']];
     }, 'Aucune règle ne correspond : grille par défaut ou tarif de base appliqué.');
     $list('mixtes', 'Archers à catégories mixtes', 'mixed', [['Catégories', 22, 'L', 'text'], ['Règle', 16, 'L', 'text']], function ($a) {
         return [implode(' / ', $a['cats']), $a['price']['label']];
     }, 'Catégories différentes selon les départs : la règle appliquée est celle du premier départ.');
+    }
     if ($r['lists']['short']) {
         $list('courte', 'Grille trop courte', 'short', [['Départ(s)', 9, 'L', 'text'], ['Règle', 16, 'L', 'text'], $money('Dû')], function ($a) {
             return [eng_sessions_text($a), $a['price']['label'], $a['due']];
@@ -150,9 +164,22 @@ if (isset($_GET['csv'])) {
         }, $cells), ';', '"', '');
     };
     if ($what === 'clubs') {
-        $put(['Code', 'Club', 'Archers', 'Inscriptions', 'Dû', 'Encaissé', 'Exonéré', 'Reste', 'Trop-perçu']);
+        $put(['Code', 'Club', eng_unit_title(null), 'Inscriptions', 'Dû', 'Encaissé', 'Exonéré', 'Reste', 'Trop-perçu']);
         foreach ($report['clubs'] as $c) {
             $put([$c['code'], $c['name'], $c['archers'], $c['departs'], $c['due'], $c['paid'], $c['waived'], $c['left'], $c['over']]);
+        }
+    } elseif (eng_unit(1) === 'équipe') {
+        // Manche TDM : une ligne par équipe, ses archers et leurs licences.
+        $put(['Équipe', 'Catégorie', 'Archers', 'Licences', 'Code club', 'Club', 'Départ', 'Cible', 'Tarif', 'Dû',
+              'Statut', 'Moyen', 'Montant payé', 'Date', 'Par', 'Note', 'Écart']);
+        foreach ($accounts as $a) {
+            $p = $a['payment'];
+            $t = $a['team'] ?? ['cat_name' => '', 'members' => []];
+            $put([eng_account_label($a), $t['cat_name'], eng_team_members_text($a), implode(', ', array_column($t['members'], 'code')),
+                  $a['club_code'], $a['club_name'], eng_sessions_text($a), $a['entries'][0]['Target'] ?? '', $a['price']['label'],
+                  (float) $a['due'], $statuses[$a['status']], $p ? ($methods[$p['EpMethod']] ?? $p['EpMethod']) : '',
+                  $p ? (float) $p['EpAmount'] : '', $p ? eng_local_time($p['EpCreated'], 'd/m/Y H:i') : '',
+                  $p ? $p['EpBy'] : '', $p ? $p['EpNote'] : '', $a['status'] === 'diff' ? (float) $a['diff'] : '']);
         }
     } else {
         $put(['Licence', 'Nom', 'Prénom', 'Code club', 'Club', 'Nb départs', 'Départs', 'Catégories', 'Règle', 'Dû',
@@ -198,11 +225,11 @@ if (isset($_GET['bilan'])) {
     $pdf->Cell(eng_pdf_width($pdf), 4, 'Édité le ' . eng_local_time(eng_db_now(), 'd/m/Y à H:i'), 0, 1, 'L');
 
     eng_pdf_section($pdf, 'Résumé', 30);
-    eng_pdf_kv($pdf, 'Archers / inscriptions', $t['archers'] . ' / ' . $t['departs']);
+    eng_pdf_kv($pdf, eng_unit_title(null) . ' / inscriptions', $t['archers'] . ' / ' . $t['departs']);
     eng_pdf_kv($pdf, 'Total dû', eng_pdf_money($t['due']), true);
     eng_pdf_kv($pdf, 'Encaissé', eng_pdf_money($t['paid']), true);
     eng_pdf_kv($pdf, 'Exonéré', eng_pdf_money($t['waived']));
-    eng_pdf_kv($pdf, 'Reste à encaisser', eng_pdf_money($t['left']) . ' (' . $t['unpaid'] . ' archer' . ($t['unpaid'] > 1 ? 's' : '') . ' non payé' . ($t['unpaid'] > 1 ? 's' : '') . ')', true);
+    eng_pdf_kv($pdf, 'Reste à encaisser', eng_pdf_money($t['left']) . ' (' . eng_unpaid_text($t['unpaid']) . ')', true);
     if ($t['over'] > 0) eng_pdf_kv($pdf, 'Trop-perçu', eng_pdf_money($t['over']));
 
     // Tous les moyens, même sans paiement, pour un bilan toujours complet.
@@ -227,8 +254,8 @@ if (isset($_GET['bilan'])) {
     foreach ($report['sessions'] as $s => $l) {
         $rows[] = [$s ? 'Départ ' . $s : 'Non placé', $l['archers'], $l['unpaid']];
     }
-    eng_pdf_table($pdf, [['Départ', 50, 'L'], ['Archers inscrits', 15, 'R'], ['Impayés', 20, 'R']],
-        $rows, ['Total (archers distincts)', $t['archers'], $t['unpaid']]);
+    eng_pdf_table($pdf, [['Départ', 50, 'L'], [eng_unit_title(null), 15, 'R'], ['Impayés', 20, 'R']],
+        $rows, ['Total (' . eng_unit(null) . ' distinct' . (eng_unit(1) === 'équipe' ? 'e' : '') . 's)', $t['archers'], $t['unpaid']]);
     $pdf->SetFont($pdf->FontStd, 'I', 8);
     $pdf->MultiCell(eng_pdf_width($pdf), 4, 'Un archer inscrit sur plusieurs départs compte dans chacun d\'eux ; le total compte chaque archer une seule fois.', 0, 'L');
 
@@ -259,12 +286,12 @@ if (isset($_GET['cheques'])) {
                 $c['number'] !== '' ? $c['number'] : 'sans n°',
                 eng_local_time($c['date'], 'd/m/Y'),
                 trim($c['club_name'] . ($c['club_code'] !== '' ? ' (' . $c['club_code'] . ')' : '')),
-                $n > 1 ? $n . " archers :\n" . implode(', ', $c['archers']) : $c['archers'][0],
+                $n > 1 ? $n . ' ' . eng_unit($n) . " :\n" . implode(', ', $c['archers']) : $c['archers'][0],
                 eng_pdf_money($c['amount']),
             ];
         }
         eng_pdf_table($pdf,
-            [['#', 4, 'R'], ['N° de chèque', 14, 'L'], ['Date', 10, 'L'], ['Club', 22, 'L'], ['Archer(s)', 38, 'L'], ['Montant', 12, 'R']],
+            [['#', 4, 'R'], ['N° de chèque', 14, 'L'], ['Date', 10, 'L'], ['Club', 22, 'L'], [eng_unit_title(1) . '(s)', 38, 'L'], ['Montant', 12, 'R']],
             $rows, ['', '', '', '', 'Total : ' . $ch['count'] . ' chèque' . ($ch['count'] > 1 ? 's' : ''), eng_pdf_money($ch['total'])]);
 
         $pdf->SetY($pdf->GetY() + 4);
@@ -375,14 +402,14 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
     <div class="bar">
         <a class="primary" href="<?= eng_h($self . '?bilan=1') ?>" target="_blank">Bilan financier (PDF)</a>
         <a href="<?= eng_h($self . '?pdf=1') ?>" target="_blank">État complet (PDF)</a>
-        <a href="<?= eng_h($self . '?csv=archers') ?>">CSV par archer</a>
+        <a href="<?= eng_h($self . '?csv=archers') ?>">CSV par <?= eng_h(eng_unit(1)) ?></a>
         <a href="<?= eng_h($self . '?csv=clubs') ?>">CSV par club</a>
         <?php if ($t['archers'] > 0): ?><a href="<?= eng_h($ENG_ROOT . 'recu.php?club=all') ?>" target="_blank">Récapitulatifs clubs (PDF)</a><?php endif; ?>
         <?php if (isset($report['methods']['cheque'])): ?><a href="<?= eng_h($self . '?cheques=1') ?>" target="_blank">État des chèques (PDF)</a><?php endif; ?>
     </div>
 
     <div class="kpis">
-        <div class="kpi"><span>Archers · inscriptions</span><b><?= $t['archers'] ?> · <?= $t['departs'] ?></b></div>
+        <div class="kpi"><span><?= eng_h(eng_unit_title(null)) ?> · inscriptions</span><b><?= $t['archers'] ?> · <?= $t['departs'] ?></b></div>
         <div class="kpi"><span>Total dû</span><b><?= eng_money($t['due']) ?></b></div>
         <div class="kpi paid"><span>Encaissé</span><b><?= eng_money($t['paid']) ?></b></div>
         <div class="kpi waived"><span>Exonéré</span><b><?= eng_money($t['waived']) ?></b></div>

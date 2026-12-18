@@ -68,6 +68,7 @@ if ($action === 'save') {
         'note'    => (string) ($_POST['note'] ?? ''),
         'method'  => eng_clean_method($_POST['method'] ?? ''),
         'champ'   => is_array($_POST['champ'] ?? null) ? $_POST['champ'] + ['on' => '', 'youngCls' => []] : ['on' => '', 'youngCls' => []],
+        'tdm'     => eng_tdm_form(eng_clean_tdm($_POST['tdm'] ?? [])),
     ];
 } else {
     $config = eng_load_config();
@@ -81,6 +82,7 @@ if ($action === 'save') {
         'note'    => $config['note'],
         'method'  => $config['method'],
         'champ'   => eng_champ_form($config['champ'], $org, array_keys($clss)),
+        'tdm'     => eng_tdm_form($config['tdm']),
     ];
     if (!empty($config['rules']) || !eng_grid_is_empty($config['default'])) {
         $warnings = eng_validate_config($config)['warnings'];
@@ -90,6 +92,24 @@ if ($action === 'save') {
 $flash = $_SESSION['ENG_FLASH'] ?? null;
 unset($_SESSION['ENG_FLASH']);
 if ($flash) $warnings = $flash['warnings'];
+
+// Manche TDM (module TDM présent, épreuves TDM) : bloc des prix par équipe, en tête de page.
+$tdmDetected = eng_tdm_detected($ENG_TOUR);
+$tdmOn = $tdmDetected && $form['tdm']['on'] !== false;
+$tdmCats = $tdmDetected ? eng_tdm_categories() : [];
+if ($tdmOn) {
+    $missing = [];
+    foreach ($tdmCats as $c => $l) if (trim((string) ($form['tdm']['prices'][$c] ?? '')) === '') $missing[] = $l;
+    if ($missing && trim((string) $form['tdm']['default']) === '') {
+        $warnings[] = 'Manche TDM : aucun prix pour ' . implode(', ', $missing) . ' (ni prix par défaut) : ces équipes ne doivent rien.';
+    }
+}
+
+/** Saisie du bloc TDM à partir de la configuration (montants au format de saisie). */
+function eng_tdm_form(array $tdm)
+{
+    return ['on' => $tdm['on'], 'prices' => array_map('eng_amount_input', $tdm['prices']), 'default' => eng_amount_input($tdm['default'])];
+}
 
 /**
  * Saisie du mode championnat à partir de la configuration enregistrée. Jamais
@@ -120,7 +140,7 @@ function eng_chips($name, array $known, array $checked)
     }
     $html = '';
     foreach ($all as $code => $descr) {
-        $code = (string) $code;   // un code club tout en chiffres (1086197) devient une clé entière en PHP
+        $code = (string) $code;   // un code club tout en chiffres (1099197) devient une clé entière en PHP
         $on = in_array($code, $checked, true);
         $title = $descr === null ? 'Code absent de cette compétition' : $descr;
         $html .= '<label class="chip' . ($descr === null ? ' unknown' : '') . '" title="' . eng_h($title) . '">'
@@ -300,6 +320,33 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 
         <div class="layout">
             <div class="main">
+                <?php if ($tdmDetected): ?>
+                <div class="card<?= $tdmOn ? ' champ-on' : '' ?>" id="tdm">
+                    <h3>Manche du Trophée des Mixtes (TDM)</h3>
+                    <div>
+                        <input type="hidden" name="tdm[seen]" value="1">
+                        <label class="switch"><input type="checkbox" name="tdm[on]" value="1"<?= $tdmOn ? ' checked' : '' ?>>
+                            Inscription par équipe</label>
+                        <p class="help" style="margin:4px 0 0">Cette compétition est une manche TDM (module TDM). L'inscription se règle
+                            <b>par équipe</b> : un prix par catégorie, quel que soit le départ. Les pages Paiements, Rapport et les reçus
+                            listent alors les équipes ; les archers sans équipe ne doivent rien. Décochez pour revenir aux règles par archer
+                            ci-dessous.</p>
+                        <div class="champ-body"<?= $tdmOn ? '' : ' hidden' ?>>
+                            <div class="champ-row">
+                                <?php foreach ($tdmCats as $c => $l): ?>
+                                <label><?= eng_h($l) ?>
+                                    <input type="text" class="amount" inputmode="decimal" name="tdm[prices][<?= eng_h($c) ?>]"
+                                        value="<?= eng_h($form['tdm']['prices'][$c] ?? '') ?>" placeholder="défaut"></label>
+                                <?php endforeach; ?>
+                                <label>Prix par défaut
+                                    <input type="text" class="amount" inputmode="decimal" name="tdm[default]" value="<?= eng_h($form['tdm']['default'] ?? '') ?>"></label>
+                            </div>
+                            <p class="help" style="margin:6px 0 0">Prix <b>par équipe</b> (pour ses deux archers). Le prix par défaut sert aux
+                                catégories laissées vides.</p>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
                 <?php $ch = $form['champ']; $chOn = !empty($ch['on']); ?>
                 <div class="card<?= $chOn ? ' champ-on' : '' ?>" id="champ">
                     <h3>Mode championnat</h3>
@@ -316,7 +363,7 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
                                     </select></label>
                                 <label>Code du territoire
                                     <input type="text" inputmode="numeric" name="champ[prefix]" id="champ-prefix" maxlength="4"
-                                        value="<?= eng_h($ch['prefix'] ?? '') ?>" placeholder="1086"
+                                        value="<?= eng_h($ch['prefix'] ?? '') ?>" placeholder="1099"
                                         data-dep="<?= eng_h(eng_champ_prefix_from_org($org, 'dep')) ?>" data-reg="<?= eng_h(eng_champ_prefix_from_org($org, 'reg')) ?>"></label>
                                 <label>Tarif jeune
                                     <input type="text" class="amount" inputmode="decimal" name="champ[young]" value="<?= eng_h($ch['young'] ?? '') ?>" placeholder="7"></label>
@@ -324,7 +371,7 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
                                     <input type="text" class="amount" inputmode="decimal" name="champ[adult]" value="<?= eng_h($ch['adult'] ?? '') ?>" placeholder="10"></label>
                             </div>
                             <p class="help" style="margin:6px 0 0">Le code du territoire est le début du code club FFTA : 4 chiffres pour un
-                                département (1086 = Vienne, région 10), 2 pour une région (10). Organisateur de la compétition :
+                                département (1099), 2 pour une région (10). Organisateur de la compétition :
                                 <b><?= eng_h($org !== '' ? $org : 'non renseigné') ?></b>.
                                 <span id="champ-count" data-clubs="<?= eng_h(json_encode(array_map('strval', array_keys($clubs)))) ?>"></span></p>
                             <div class="field"><b>Classes jeunes</b> <small>les autres classes paient le tarif adulte</small><div class="chips">
@@ -469,6 +516,15 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
     });
 
     // Mode championnat : bloc replié quand il est coupé, code territoire proposé selon le niveau.
+    // Manche TDM : prix par équipe repliés quand l'inscription par équipe est décochée.
+    var tdm = document.getElementById('tdm');
+    if (tdm) {
+        var tdmOn = form.elements['tdm[on]'];
+        tdmOn.addEventListener('change', function () {
+            tdm.querySelector('.champ-body').hidden = !tdmOn.checked;
+            tdm.classList.toggle('champ-on', tdmOn.checked);
+        });
+    }
     var champ = document.getElementById('champ');
     var chOn = form.elements['champ[on]'];
     var chPrefix = document.getElementById('champ-prefix');

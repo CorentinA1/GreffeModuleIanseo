@@ -109,6 +109,7 @@ function eng_export_build($what, array $tour, array $config, array $payments, ar
             'note'    => $config['note'],
             'method'  => $config['method'] ?? 'especes',
             'champ'   => json_decode(eng_champ_to_json(eng_clean_champ($config['champ'] ?? [])) ?: 'null', true),
+            'tdm'     => json_decode(eng_tdm_to_json(eng_clean_tdm($config['tdm'] ?? [])) ?: 'null', true),
         ];
     } else {
         $out['payments'] = $rows;
@@ -206,6 +207,7 @@ function eng_import_parse($json)
             'note'    => $config['note'] ?? '',
             'method'  => $config['method'] ?? '',   // absent des fichiers d'avant : espèces
             'champ'   => is_array($config['champ'] ?? null) ? $config['champ'] : [],   // absent avant 1.9.0 : mode coupé
+            'tdm'     => is_array($config['tdm'] ?? null) ? $config['tdm'] : [],       // absent avant 1.10.0 : prix TDM vides
         ] : null,
         'payments'    => $rows,
     ]];

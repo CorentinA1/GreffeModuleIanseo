@@ -82,7 +82,7 @@ function eng_report(array $accounts)
 
         if ($a['status'] === 'unpaid') $r['lists']['unpaid'][] = $a;
         if ($a['status'] === 'diff') $r['lists']['diff'][] = $a;
-        if ($a['n'] > 0 && in_array($a['price']['source'], ['default', 'base'], true)) $r['lists']['norule'][] = $a;
+        if ($a['n'] > 0 && in_array($a['price']['source'], ['default', 'base', 'none'], true)) $r['lists']['norule'][] = $a;
         if ($a['mixed']) $r['lists']['mixed'][] = $a;
         if ($a['price']['short']) $r['lists']['short'][] = $a;
         if ($a['pays'] === 'partial') $r['lists']['partial'][] = $a;
@@ -149,7 +149,7 @@ function eng_cheques(array $accounts)
                              'club_name' => $a['club_name'], 'archers' => [], 'amount' => 0.0];
         }
         $g = &$groups[$key];
-        $g['archers'][] = $a['n'] === 0 ? '(inscription supprimée)' : trim(mb_strtoupper($a['name']) . ' ' . $a['first']);
+        $g['archers'][] = eng_account_label($a);
         $g['amount'] = round($g['amount'] + (float) $p['EpAmount'], 2);
         if ((string) $p['EpCreated'] < $g['date']) $g['date'] = (string) $p['EpCreated'];
         unset($g);

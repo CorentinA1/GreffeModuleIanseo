@@ -17,7 +17,8 @@
 // v2 (1.3.0) : EngagementConfig.EcReceiptNote, mention en pied de reçu.
 // v3 : EngagementConfig.EcPayMethod, mode de paiement proposé par défaut.
 // v4 (1.9.0) : EngagementConfig.EcChamp, mode championnat (JSON, voir lib/pricing.php).
-if (!defined('ENG_SCHEMA_VERSION')) define('ENG_SCHEMA_VERSION', 4);
+// v5 : EngagementConfig.EcTdm, mode TDM (JSON : prix par équipe, voir lib/pricing.php et lib/tdm.php).
+if (!defined('ENG_SCHEMA_VERSION')) define('ENG_SCHEMA_VERSION', 5);
 
 /**
  * Crée les tables si besoin.
@@ -45,6 +46,7 @@ function eng_schema()
         EcReceiptNote TEXT         NULL,
         EcPayMethod  VARCHAR(16)   NOT NULL DEFAULT 'especes',
         EcChamp      TEXT          NULL,
+        EcTdm        TEXT          NULL,
         EcUpdated    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
@@ -63,6 +65,11 @@ function eng_schema()
     $rs = safe_r_sql("SHOW COLUMNS FROM EngagementConfig LIKE 'EcChamp'");
     if (!safe_num_rows($rs)) {
         safe_w_sql("ALTER TABLE EngagementConfig ADD COLUMN EcChamp TEXT NULL AFTER EcPayMethod");
+    }
+    // Avant la v5 : pas de mode TDM.
+    $rs = safe_r_sql("SHOW COLUMNS FROM EngagementConfig LIKE 'EcTdm'");
+    if (!safe_num_rows($rs)) {
+        safe_w_sql("ALTER TABLE EngagementConfig ADD COLUMN EcTdm TEXT NULL AFTER EcChamp");
     }
 
     // Historique des paiements. Le paiement actif d'un compte est sa dernière

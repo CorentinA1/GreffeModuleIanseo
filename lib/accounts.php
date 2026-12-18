@@ -13,7 +13,10 @@
  *
  * Heures : NOW() côté SQL. ianseo règle chaque connexion MySQL sur le fuseau de
  * la compétition : les dates sont stockées en heure locale de la compétition.
+ *
+ * Manche TDM (lib/tdm.php) : un compte = une équipe, même forme de compte.
  */
+require_once __DIR__ . '/tdm.php';
 
 /** Moyens de paiement : code stocké => libellé. */
 function eng_methods()
@@ -122,17 +125,7 @@ function eng_build_accounts(array $rows, array $payments, array $config)
         $due = $price['total'];
 
         $payment = $payments[$key] ?? null;
-        if ($payment !== null && $payment['EpMethod'] === 'exonere' && $n > 0) {
-            // Exonéré : soldé quel que soit le dû, même s'il a changé depuis.
-            $diff = 0.0;
-            $status = 'waived';
-        } elseif ($payment !== null) {
-            $diff = round($due - (float) $payment['EpAmount'], 2);
-            $status = abs($diff) < 0.005 && $n > 0 ? 'paid' : 'diff';
-        } else {
-            $diff = 0.0;
-            $status = ($pays === 'no' && $n > 0) ? 'exempt' : 'unpaid';
-        }
+        [$status, $diff] = eng_payment_status($due, $payment, $n, $pays);
 
         $accounts[$key] = [
             'key'       => $key,
@@ -166,6 +159,75 @@ function eng_build_accounts(array $rows, array $payments, array $config)
     return $accounts;
 }
 
+/**
+ * Statut d'un compte d'après son dû et son paiement actif (archer ou équipe TDM). Fonction pure.
+ *
+ * @param float      $due     Dû actuel.
+ * @param array|null $payment Paiement actif (EpMethod, EpAmount) ou null.
+ * @param int        $n       Nombre d'inscriptions (0 : inscription supprimée depuis le paiement).
+ * @param string     $pays    'yes' | 'no' | 'partial' (EnPays).
+ * @return array [statut (unpaid | paid | diff | waived | exempt), écart dû − payé].
+ */
+function eng_payment_status($due, $payment, $n, $pays)
+{
+    if ($payment !== null && $payment['EpMethod'] === 'exonere' && $n > 0) {
+        return ['waived', 0.0];   // exonéré : soldé quel que soit le dû, même s'il a changé depuis
+    }
+    if ($payment !== null) {
+        $diff = round($due - (float) $payment['EpAmount'], 2);
+        return [abs($diff) < 0.005 && $n > 0 ? 'paid' : 'diff', $diff];
+    }
+    return [($pays === 'no' && $n > 0) ? 'exempt' : 'unpaid', 0.0];
+}
+
+/** Compte d'une équipe TDM (lib/tdm.php) ? */
+function eng_is_team(array $a)
+{
+    return isset($a['team']);
+}
+
+/** Nom d'un compte à l'écran et dans les PDF : « MOREAU Emma », ou le nom de l'équipe. */
+function eng_account_label(array $a)
+{
+    if ($a['n'] === 0 && !eng_is_team($a)) return '(inscription supprimée)';
+    if (eng_is_team($a)) return $a['n'] === 0 ? '(équipe retirée)' : $a['name'];
+    return trim(mb_strtoupper($a['name']) . ' ' . $a['first']);
+}
+
+/**
+ * Unité des comptes, pour les textes : « archer » ou « équipe » (mode TDM, fixé par eng_load_accounts).
+ *
+ * @param int|null  $n   Nombre : pluriel au-delà de 1 ; null : pluriel.
+ * @param bool|null $set Fixe le mode (true : équipes).
+ */
+function eng_unit($n = 1, $set = null)
+{
+    static $teams = false;
+    if ($set !== null) $teams = (bool) $set;
+    $w = $teams ? 'équipe' : 'archer';
+    return ($n === null || $n > 1) ? $w . 's' : $w;
+}
+
+/** « 3 archers non payés », « 1 équipe non payée » (accord selon l'unité). */
+function eng_unpaid_text($n)
+{
+    $fem = eng_unit(1) === 'équipe';
+    return $n . ' ' . eng_unit($n) . ' non payé' . ($fem ? 'e' : '') . ($n > 1 ? 's' : '');
+}
+
+/** « 14 non payés », « 14 non payées » (équipes), sans l'unité. */
+function eng_unpaid_short($n)
+{
+    return $n . ' non payé' . (eng_unit(1) === 'équipe' ? 'e' : '') . ($n > 1 ? 's' : '');
+}
+
+/** Comme eng_unit, avec une majuscule : « Archers », « Équipe ». */
+function eng_unit_title($n = 1)
+{
+    $w = eng_unit($n);
+    return mb_strtoupper(mb_substr($w, 0, 1)) . mb_substr($w, 1);
+}
+
 /** Numéros de départ d'un compte : « 2 », « 1, 2 » ; « ? » pour un archer non placé. */
 function eng_sessions_text(array $a)
 {
@@ -182,7 +244,7 @@ function eng_targets_text(array $a)
 function eng_sort_columns()
 {
     return [
-        'name'   => 'Archer',
+        'name'   => eng_unit_title(1),
         'club'   => 'Club',
         'dep'    => 'Départ(s)',
         'tgt'    => 'Cible(s)',
@@ -227,7 +289,13 @@ function eng_sort_accounts(array $accounts, $key, $dir = 'asc')
             case 'due':    return (float) $a['due'];
             case 'status': return $statusOrder[$a['status']] ?? 9;
             case 'pay':    return $a['payment'] ? (string) $a['payment']['EpCreated'] : null;
-            default:       return mb_strtolower($a['name'] . ' ' . $a['first']);
+            default:
+                // Équipe TDM : club, puis catégorie et numéro (ordre de la feuille de greffe).
+                if (eng_is_team($a)) {
+                    $rank = array_search($a['team']['cat'], array_keys(eng_tdm_categories()), true);
+                    return mb_strtolower($a['club_name'] . ' ' . $a['club_code']) . sprintf(' %02d %03d', $rank === false ? 99 : $rank, $a['team']['sub']);
+                }
+                return mb_strtolower($a['name'] . ' ' . $a['first']);
         }
     };
     $rows = [];
@@ -254,6 +322,7 @@ function eng_sort_accounts(array $accounts, $key, $dir = 'asc')
 function eng_rule_key(array $price)
 {
     if ($price['source'] === 'champ') return $price['rule'] === 'jeune' ? 'cj' : 'ca';
+    if ($price['source'] === 'tdm') return 't-' . $price['rule'];
     return $price['source'] === 'rule' ? 'r' . $price['rule'] : $price['source'];
 }
 
@@ -337,10 +406,19 @@ function eng_insert_imported_payment($tourId, array $r)
         . StrSafe_DB($r['cancel_by']) . ")");
 }
 
-/** Comptes de la compétition ouverte. */
+/**
+ * Comptes de la compétition ouverte : un par archer, ou un par équipe sur une manche TDM (lib/tdm.php).
+ * Fixe aussi l'unité des textes (eng_unit).
+ */
 function eng_load_accounts($tourId, array $config)
 {
-    return eng_build_accounts(eng_fetch_entries($tourId), eng_fetch_active_payments($tourId), $config);
+    $payments = eng_fetch_active_payments($tourId);
+    if (eng_tdm_mode($tourId, $config)) {
+        eng_unit(1, true);
+        return eng_build_team_accounts(eng_tdm_data($tourId)['teams'], $payments, $config, array_keys(eng_tdm_categories()));
+    }
+    eng_unit(1, false);
+    return eng_build_accounts(eng_fetch_entries($tourId), $payments, $config);
 }
 
 /** Utilisateur courant pour l'historique (module AUTH), ou vide. */

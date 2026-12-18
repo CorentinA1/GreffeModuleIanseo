@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $method   = (string) ($_POST['method'] ?? '');
     $note     = (string) ($_POST['note'] ?? '');
     $acc      = $accounts[(string) ($_POST['account'] ?? '')] ?? null;
-    $who      = $acc ? trim($acc['first'] . ' ' . $acc['name']) : '';
+    $who      = $acc ? eng_account_label($acc) : '';
     $msg      = ['err', 'Action impossible : la page n\'était plus à jour. Vérifiez la ligne.'];
 
     if ($act === 'pay' && $acc && eng_pay($ENG_TOUR, $acc, $method, $note)) {
@@ -85,8 +85,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         safe_w_Commit();
-        $msg = $n ? ['ok', 'Club réglé : ' . $n . ' archer' . ($n > 1 ? 's' : '') . ', ' . eng_money($sum) . ' — ' . $methods[$method] . '.']
-                  : ['err', 'Aucun archer non payé dans ce club.'];
+        $msg = $n ? ['ok', 'Club réglé : ' . $n . ' ' . eng_unit($n) . ', ' . eng_money($sum) . ' — ' . $methods[$method] . '.']
+                  : ['err', (eng_unit(1) === 'équipe' ? 'Aucune équipe non payée' : 'Aucun archer non payé') . ' dans ce club.'];
     }
 
     $_SESSION['ENG_FLASH_PAY'] = $msg;
@@ -96,6 +96,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ── Données ──────────────────────────────────────────────────────────────────
 $accounts = eng_load_accounts($ENG_TOUR, $config);
+// Manche TDM : un compte par équipe ; filtres propres aux archers retirés, archers sans équipe signalés.
+$teamMode = eng_tdm_mode($ENG_TOUR, $config);
+if ($teamMode) {
+    $views = ['' => 'Toutes les équipes', 'unpaid' => 'Non payées', 'paid' => 'Payées', 'diff' => 'Payées — écart',
+              'exempt' => 'Exonérées', 'norule' => 'Sans prix'];
+    if (!isset($views[$f['view']])) $f['view'] = '';
+    $f['nb'] = 0;
+    $unteamed = eng_tdm_data($ENG_TOUR)['unteamed'];
+}
 $flash = $_SESSION['ENG_FLASH_PAY'] ?? null;
 unset($_SESSION['ENG_FLASH_PAY']);
 // Mode proposé sur chaque ligne : celui réglé dans Tarifs (le dernier mode utilisé s'imposait à toutes les lignes).
@@ -125,11 +134,12 @@ $shown = array_filter($accounts, function ($a) use ($f) {
     if (in_array($f['view'], ['unpaid', 'paid', 'diff'], true) && $a['status'] !== $f['view']) return false;
     if ($f['view'] === 'exempt' && !in_array($a['status'], ['waived', 'exempt'], true)) return false;
     if ($f['view'] === 'mixed' && !$a['mixed']) return false;
-    if ($f['view'] === 'norule' && !in_array($a['price']['source'], ['default', 'base'], true)) return false;
+    if ($f['view'] === 'norule' && !in_array($a['price']['source'], ['default', 'base', 'none'], true)) return false;
     if ($f['ses'] && !in_array($f['ses'] > 0 ? $f['ses'] : 0, $a['sessions'], true)) return false;
     if ($f['nb'] && $a['n'] !== $f['nb']) return false;
     if ($f['q'] !== '') {
-        $hay = mb_strtolower($a['key'] . ' ' . $a['name'] . ' ' . $a['first'] . ' ' . $a['first'] . ' ' . $a['name'] . ' ' . $a['club_name']);
+        $hay = mb_strtolower($a['key'] . ' ' . $a['name'] . ' ' . $a['first'] . ' ' . $a['first'] . ' ' . $a['name'] . ' ' . $a['club_name']
+            . (eng_is_team($a) ? ' ' . eng_team_members_text($a) . ' ' . implode(' ', array_column($a['team']['members'], 'code')) : ''));
         if (mb_strpos($hay, mb_strtolower($f['q'])) === false) return false;
     }
     return true;
@@ -227,6 +237,14 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 
     <?php if ($flash): ?><div class="msg <?= eng_h($flash[0]) ?>"><?= eng_h($flash[1]) ?></div><?php endif; ?>
 
+    <?php if ($teamMode): ?>
+        <div class="msg ok">Manche TDM : l'inscription se règle <b>par équipe</b> (prix de sa catégorie, page Tarifs).
+            <?php if ($unteamed): ?><br><span style="color:var(--orange)"><?= count($unteamed) ?> archer<?= count($unteamed) > 1 ? 's' : '' ?> sans
+                équipe, qui ne doi<?= count($unteamed) > 1 ? 'vent' : 't' ?> rien tant qu'il<?= count($unteamed) > 1 ? 's ne sont pas' : ' n\'est pas' ?> dans une équipe :
+                <?= eng_h(implode(', ', array_map(function ($m) { return trim(mb_strtoupper($m['name']) . ' ' . $m['first']) . ($m['club_name'] !== '' ? ' (' . $m['club_name'] . ')' : ''); }, $unteamed))) ?>.
+                <a href="<?= eng_h($CFG->ROOT_DIR . 'Modules/Custom/TDM/equipes.php') ?>">Composer les équipes (TDM)</a></span><?php endif; ?></div>
+    <?php endif; ?>
+
     <form class="bar" method="get" action="<?= eng_h($self) ?>" id="filters">
         <input type="search" name="q" value="<?= eng_h($f['q']) ?>" placeholder="Nom, licence, club…" style="min-width:200px">
         <select name="club"><option value="0">Tous les clubs</option>
@@ -242,9 +260,11 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
             <?php for ($s = 1; $s <= $tour->Sessions; $s++): ?><option value="<?= $s ?>"<?= $f['ses'] === $s ? ' selected' : '' ?>>Départ <?= $s ?></option><?php endfor; ?>
             <?php if ($unplaced || $f['ses'] === -1): ?><option value="-1"<?= $f['ses'] === -1 ? ' selected' : '' ?>>Non placés</option><?php endif; ?>
         </select>
+        <?php if (!$teamMode): ?>
         <select name="nb" title="Nombre de départs de l'archer"><option value="0">Tout nombre de départs</option>
             <?php for ($n = 1; $n <= max($maxN, $f['nb']); $n++): ?><option value="<?= $n ?>"<?= $f['nb'] === $n ? ' selected' : '' ?>><?= $n ?> départ<?= $n > 1 ? 's' : '' ?></option><?php endfor; ?>
         </select>
+        <?php endif; ?>
         <?php if ($f['sort'] !== ''): ?><input type="hidden" name="sort" value="<?= eng_h($f['sort']) ?>"><?php endif; ?>
         <?php if ($f['dir'] !== ''): ?><input type="hidden" name="dir" value="<?= eng_h($f['dir']) ?>"><?php endif; ?>
         <button type="submit" class="ghost">Filtrer</button>
@@ -254,11 +274,11 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
     </form>
 
     <div class="kpis">
-        <div class="kpi"><span>Archers</span><b><?= $tot['n'] ?></b></div>
+        <div class="kpi"><span><?= eng_h(eng_unit_title(null)) ?></span><b><?= $tot['n'] ?></b></div>
         <div class="kpi"><span>Total dû</span><b><?= eng_money($tot['due']) ?></b></div>
         <div class="kpi"><span>Encaissé</span><b><?= eng_money($tot['paid']) ?></b></div>
-        <div class="kpi left"><span>Reste à encaisser · <?= $tot['unpaid'] ?> non payé<?= $tot['unpaid'] > 1 ? 's' : '' ?></span><b><?= eng_money($tot['left']) ?></b></div>
-        <div class="kpi waived"><span>Exonéré · <?= $tot['nwaived'] ?> archer<?= $tot['nwaived'] > 1 ? 's' : '' ?></span><b><?= eng_money($tot['waived']) ?></b></div>
+        <div class="kpi left"><span>Reste à encaisser · <?= eng_h(eng_unpaid_short($tot['unpaid'])) ?></span><b><?= eng_money($tot['left']) ?></b></div>
+        <div class="kpi waived"><span>Exonéré · <?= $tot['nwaived'] ?> <?= eng_h(eng_unit($tot['nwaived'])) ?></span><b><?= eng_money($tot['waived']) ?></b></div>
     </div>
 
     <div class="bar print">Liste papier du greffe, plans de cible, récapitulatifs de clubs :
@@ -267,11 +287,11 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
     <?php if ($clubUnpaid): ?>
     <form class="club" method="post" action="<?= eng_h(eng_self_url($self, $f)) ?>" id="payclub">
         <?= eng_token_field() ?><input type="hidden" name="action" value="payclub">
-        <b>Règlement d'un club en une fois</b> — tous ses archers non payés passent à payé avec le même moyen.<br><br>
+        <b>Règlement d'un club en une fois</b> — <?= $teamMode ? 'toutes ses équipes non payées passent' : 'tous ses archers non payés passent' ?> à payé avec le même moyen.<br><br>
         <select name="club">
             <?php foreach ($clubs as $id => $l): if (empty($clubUnpaid[$id])) continue; $u = $clubUnpaid[$id]; ?>
                 <option value="<?= $id ?>"<?= $f['club'] === $id ? ' selected' : '' ?>
-                    data-sum="<?= eng_h($u['n'] . ' archer' . ($u['n'] > 1 ? 's' : '') . ' pour ' . eng_money($u['sum'])) ?>">
+                    data-sum="<?= eng_h($u['n'] . ' ' . eng_unit($u['n']) . ' pour ' . eng_money($u['sum'])) ?>">
                     <?= eng_h($l . ' (' . $u['n'] . ' · ' . eng_money($u['sum']) . ')') ?></option>
             <?php endforeach; ?>
         </select>
@@ -282,7 +302,7 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
     <?php endif; ?>
 
     <?php if (!$shown): ?>
-        <div class="empty">Aucun archer ne correspond à ces filtres.</div>
+        <div class="empty"><?= $teamMode ? 'Aucune équipe ne correspond' : 'Aucun archer ne correspond' ?> à ces filtres.</div>
     <?php else: ?>
     <table class="acc">
         <thead><tr>
@@ -296,15 +316,23 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
             $recu = $a['n'] === 0 ? '' : '<a class="pdf" href="' . eng_h($ENG_ROOT . 'recu.php?account=' . rawurlencode($a['key'])) . '" target="_blank"'
                 . ' title="' . ($recap ? 'Récapitulatif PDF : ce qui reste à régler' : 'Reçu PDF') . '">📄 ' . ($recap ? 'Récap.' : 'Reçu') . '</a>'; ?>
             <tr id="a-<?= eng_h($a['key']) ?>">
+                <?php if (eng_is_team($a)): ?>
+                <td><?php if ($a['n'] === 0): ?><i>Équipe retirée</i> <span class="sub"><?= eng_h($a['key']) ?></span>
+                    <?php else: ?><b><?= eng_h($a['name']) ?></b><?php endif; ?>
+                    <?php foreach ($a['team']['members'] as $m): ?>
+                        <div class="sub"><?= eng_h(trim(mb_strtoupper($m['name']) . ' ' . $m['first'])) ?> · <?= eng_h($m['code'] !== '' ? $m['code'] : 'sans licence') ?></div>
+                    <?php endforeach; ?></td>
+                <?php else: ?>
                 <td><?php if ($a['n'] === 0): ?><i>Inscription supprimée</i>
                     <?php else: ?><b><?= eng_h(mb_strtoupper($a['name'])) ?></b> <?= eng_h($a['first']) ?><?php endif; ?>
                     <div class="sub"><?= eng_h($a['code'] !== '' ? $a['code'] : 'sans licence') ?></div></td>
+                <?php endif; ?>
                 <td><?= eng_h($a['club_name']) ?><div class="sub"><?= eng_h($a['club_code']) ?></div></td>
                 <td><?= eng_h(eng_sessions_text($a)) ?></td>
                 <td><?= str_replace('?', '<span class="badge unpaid" title="Pas encore de cible sur ce départ">Sans cible</span>', eng_h(eng_targets_text($a))) ?></td>
-                <td><?= eng_h(implode(' / ', $a['cats'])) ?>
+                <td><?= eng_h(eng_is_team($a) ? $a['team']['cat_name'] : implode(' / ', $a['cats'])) ?>
                     <?php if ($a['mixed']): ?><span class="flag" title="Catégories différentes selon les départs : la règle est celle du premier départ.">⚠</span><?php endif; ?></td>
-                <td><?= $a['price']['source'] === 'rule' ? eng_h($a['price']['label']) : '<i>' . eng_h($a['price']['label']) . '</i>' ?>
+                <td><?= in_array($a['price']['source'], ['rule', 'tdm'], true) && $a['price']['rule'] !== 'default' ? eng_h($a['price']['label']) : '<i>' . eng_h($a['price']['label']) . '</i>' ?>
                     <?php if ($a['price']['short']): ?><span class="flag" title="Grille plus courte que le nombre de départs : dernier total saisi appliqué.">⚠</span><?php endif; ?>
                     <?php if ($a['pays'] === 'partial'): ?><span class="flag" title="« Ne paie pas » coché dans IANSEO sur une partie seulement des inscriptions.">⚠</span><?php endif; ?></td>
                 <td class="num"><?= eng_money($a['due']) ?></td>
@@ -331,7 +359,7 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
                                 data-confirm="Régulariser à <?= eng_h(eng_money($a['due'])) ?> (même moyen de paiement) ?">Régulariser</button>
                         <?php endif; ?>
                         <button type="submit" name="action" value="cancel" class="ghost"
-                            data-confirm="Annuler le paiement de <?= eng_h(trim($a['first'] . ' ' . $a['name']) ?: $a['key']) ?> ?">Annuler</button>
+                            data-confirm="Annuler le paiement de <?= eng_h(eng_is_team($a) ? ($a['n'] ? $a['name'] : $a['key']) : (trim($a['first'] . ' ' . $a['name']) ?: $a['key'])) ?> ?">Annuler</button>
                         <?= $recu ?>
                     </form>
                 <?php else: ?>

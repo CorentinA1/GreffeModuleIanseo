@@ -92,20 +92,34 @@ foreach ($sections as $k => $sec) {
     $pdf->Cell(eng_pdf_width($pdf), 8, 'Liste du greffe — ' . eng_list_title($sec['session'], $sesNames), 0, 1, 'L');
     $pdf->SetFont($pdf->FontStd, '', 8);
     $n = count($sec['rows']);
-    $pdf->MultiCell(eng_pdf_width($pdf), 4, 'Édité le ' . $printed . ' · ' . $n . ' archer' . ($n > 1 ? 's' : '')
+    $pdf->MultiCell(eng_pdf_width($pdf), 4, 'Édité le ' . $printed . ' · ' . $n . ' ' . eng_unit($n)
         . ($only === 'unpaid' ? ' ayant un reste à régler' : '') . ' · tri par ' . ($sort === 'club' ? 'club' : 'nom')
-        . ($sec['session'] ? ' · chaque archer figure à son premier départ, où il règle' : '')
+        . ($sec['session'] ? (eng_unit(1) === 'archer' ? ' · chaque archer figure à son premier départ, où il règle' : '') : '')
         . "\nÉtat à la date d'édition : les paiements enregistrés ensuite n'y figurent pas.", 0, 'L');
     $pdf->SetY($pdf->GetY() + 2);
 
     if (!$sec['rows']) {
         $pdf->SetFont($pdf->FontStd, 'I', 9);
-        $pdf->Cell(eng_pdf_width($pdf), 8, 'Aucun archer à régler à ce départ.', 0, 1, 'L');
+        $pdf->Cell(eng_pdf_width($pdf), 8, (eng_unit(1) === 'archer' ? 'Aucun archer' : 'Aucune équipe') . ' à régler à ce départ.', 0, 1, 'L');
     } else {
         $rows = [];
+        $team = eng_unit(1) === 'équipe';
         foreach ($sec['rows'] as $a) {
+            if ($team) {
+                // Équipe TDM : son nom (qui dit déjà le club), ses archers à la ligne, leurs licences.
+                $rows[] = array_merge([
+                    $a['n'] === 0 ? eng_account_label($a) : $a['name'] . "\n" . eng_team_members_text($a),
+                    implode("\n", array_column($a['team']['members'] ?? [], 'code')),
+                    eng_sessions_text($a),
+                    eng_list_target($a, $sec['session']),
+                    $a['team']['cat_name'] ?? '',
+                    eng_pdf_money($a['due']),
+                    eng_list_left($a),
+                ], eng_list_paid($a, $methods));
+                continue;
+            }
             $rows[] = array_merge([
-                trim(mb_strtoupper($a['name']) . ' ' . $a['first']),
+                eng_account_label($a),
                 $a['code'],
                 trim($a['club_name'] . ($a['club_code'] !== '' ? ' (' . $a['club_code'] . ')' : '')),
                 eng_sessions_text($a),
@@ -115,12 +129,14 @@ foreach ($sections as $k => $sec) {
                 eng_list_left($a),
             ], eng_list_paid($a, $methods));
         }
-        $cols = [['Archer', 21, 'L'], ['Licence', 10, 'L'], ['Club', 18, 'L'], ['Départ(s)', 8, 'C'],
-                 [$sec['session'] ? 'Cible' : 'Cible(s)', 8, 'C'], ['Catégorie', 11, 'L'], ['Dû', 9, 'R'], ['Reste', 9, 'R']];
+        $cols = $team
+            ? [['Équipe', 32, 'L'], ['Licence', 13, 'L'], ['Départ', 7, 'C'], ['Cible', 7, 'C'], ['Catégorie', 16, 'L'], ['Dû', 9, 'R'], ['Reste', 9, 'R']]
+            : [['Archer', 21, 'L'], ['Licence', 10, 'L'], ['Club', 18, 'L'], ['Départ(s)', 8, 'C'],
+               [$sec['session'] ? 'Cible' : 'Cible(s)', 8, 'C'], ['Catégorie', 11, 'L'], ['Dû', 9, 'R'], ['Reste', 9, 'R']];
         $short = ['cb' => 'CB'];   // « Carte bancaire » ne tient pas dans une colonne étroite
         foreach ($methods as $key => $label) $cols[] = [$short[$key] ?? $label, 8, 'C'];
         eng_pdf_table($pdf, $cols, $rows,
-            array_merge(['Total : ' . $n . ' archer' . ($n > 1 ? 's' : ''), '', '', '', '', '', eng_pdf_money($sec['due']), eng_pdf_money($sec['left'])], array_fill(0, count($methods), '')), 'C');
+            array_merge(['Total : ' . $n . ' ' . eng_unit($n)], array_fill(0, count($cols) - 3 - count($methods), ''), [eng_pdf_money($sec['due']), eng_pdf_money($sec['left'])], array_fill(0, count($methods), '')), 'C');
     }
 
     if ($sec['also']) {
@@ -131,7 +147,7 @@ foreach ($sections as $k => $sec) {
         $rows = [];
         foreach ($sec['also'] as $x) {
             $a = $x['account'];
-            $rows[] = [trim(mb_strtoupper($a['name']) . ' ' . $a['first']), $a['code'],
+            $rows[] = [eng_account_label($a), $a['code'],
                        trim($a['club_name'] . ($a['club_code'] !== '' ? ' (' . $a['club_code'] . ')' : '')),
                        eng_list_target($a, $sec['session']), 'Départ ' . $x['first'], eng_list_left($a)];
         }

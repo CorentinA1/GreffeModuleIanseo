@@ -83,10 +83,10 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
             <form class="card" method="get" action="<?= eng_h($ENG_ROOT . 'liste.php') ?>" target="_blank" data-depart="liste">
                 <input type="hidden" name="depart" value="all">
                 <b>Liste papier du greffe</b>
-                <p>Ce que doit chaque archer, une colonne par moyen de paiement, à pointer à la main.</p>
+                <p>Ce que doit chaque <?= eng_h(eng_unit(1)) ?>, une colonne par moyen de paiement, à pointer à la main.</p>
                 <details><summary>Options</summary><div>
                     <select name="only">
-                        <option value="all">Tous les archers</option>
+                        <option value="all"><?= eng_unit(1) === 'équipe' ? 'Toutes les équipes' : 'Tous les archers' ?></option>
                         <option value="unpaid">Seulement ceux qui doivent encore</option>
                     </select>
                     <select name="sort">
@@ -158,7 +158,7 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
         <div class="cards">
             <form class="card" method="get" action="<?= eng_h($ENG_ROOT . 'recu.php') ?>" target="_blank">
                 <b>Récapitulatif d'un club</b>
-                <p>Ses archers, ce qu'ils doivent et ce qui est réglé.</p>
+                <p>Ses <?= eng_h(eng_unit(null)) ?>, ce qu'<?= eng_unit(1) === 'équipe' ? 'elles' : 'ils' ?> doivent et ce qui est réglé.</p>
                 <select name="club"<?= $clubs ? '' : ' disabled' ?>>
                     <?php foreach ($clubs as $id => $l): ?><option value="<?= $id ?>"><?= eng_h($l) ?></option><?php endforeach; ?>
                     <?php if (!$clubs): ?><option>Aucun archer inscrit</option><?php endif; ?>

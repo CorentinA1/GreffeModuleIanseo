@@ -81,6 +81,23 @@ function eng_receipt(IanseoPdf $pdf, array $a, $tour, $note, array $methods, arr
     $settled = in_array($a['status'], ['paid', 'waived', 'diff'], true);
     eng_doc_title($pdf, $settled ? 'Reçu d\'inscription' : 'Récapitulatif d\'inscription', $printed);
 
+    if (eng_is_team($a)) {
+        // Manche TDM : l'équipe, ses archers, sa catégorie, son départ et sa cible.
+        eng_pdf_kv($pdf, 'Équipe', $a['name'], true);
+        eng_pdf_kv($pdf, 'Club', trim($a['club_name'] . ($a['club_code'] !== '' ? ' (' . $a['club_code'] . ')' : '')));
+        eng_pdf_section($pdf, 'Inscription', 12);
+        $rows = [];
+        foreach ($a['team']['members'] as $m) {
+            $rows[] = [trim(mb_strtoupper($m['name']) . ' ' . $m['first']), $m['code'] !== '' ? $m['code'] : 'sans licence'];
+        }
+        eng_pdf_table($pdf, [['Archer', 50, 'L'], ['Licence', 20, 'L']], $rows);
+        $e = $a['entries'][0];
+        eng_pdf_kv($pdf, 'Catégorie', $a['team']['cat_name']);
+        if ($a['team']['dep_label'] !== '') eng_pdf_kv($pdf, 'Départ', $a['team']['dep_label']);
+        if (($e['Target'] ?? '') !== '') eng_pdf_kv($pdf, 'Cible', $e['Target']);
+        eng_pdf_section($pdf, 'Droits d\'inscription', 12);
+        eng_pdf_kv($pdf, 'Tarif appliqué', $a['price']['label'] . ' — prix par équipe');
+    } else {
     eng_pdf_kv($pdf, 'Archer', trim(mb_strtoupper($a['name']) . ' ' . $a['first']), true);
     eng_pdf_kv($pdf, 'Licence', $a['code'] !== '' ? $a['code'] : 'sans licence');
     eng_pdf_kv($pdf, 'Club', trim($a['club_name'] . ($a['club_code'] !== '' ? ' (' . $a['club_code'] . ')' : '')));
@@ -101,6 +118,7 @@ function eng_receipt(IanseoPdf $pdf, array $a, $tour, $note, array $methods, arr
 
     eng_pdf_section($pdf, 'Droits d\'inscription', 12);
     eng_pdf_kv($pdf, 'Tarif appliqué', $a['price']['label'] . ' — ' . $a['n'] . ' départ' . ($a['n'] > 1 ? 's' : ''));
+    }
     eng_pdf_kv($pdf, 'Montant', eng_pdf_money($a['due']), true);
 
     $when = $p ? eng_local_time($p['EpCreated'], 'd/m/Y') : '';
@@ -135,17 +153,23 @@ function eng_club_recap(IanseoPdf $pdf, array $club, array $list, $tour, $note, 
 {
     eng_doc_title($pdf, 'Récapitulatif club', $printed);
     eng_pdf_kv($pdf, 'Club', trim($club['name'] . ($club['code'] !== '' ? ' (' . $club['code'] . ')' : '')) ?: '(sans club)', true);
-    eng_pdf_kv($pdf, 'Archers', $club['archers'] . ' — ' . $club['departs'] . ' inscription' . ($club['departs'] > 1 ? 's' : ''));
+    $teams = $list && eng_is_team($list[0]);
+    if ($teams) {
+        eng_pdf_kv($pdf, 'Équipes', (string) $club['archers']);
+    } else {
+        eng_pdf_kv($pdf, 'Archers', $club['archers'] . ' — ' . $club['departs'] . ' inscription' . ($club['departs'] > 1 ? 's' : ''));
+    }
 
-    eng_pdf_section($pdf, 'Archers', 12);
+    eng_pdf_section($pdf, $teams ? 'Équipes' : 'Archers', 12);
     $rows = [];
     foreach ($list as $a) {
         $p = $a['payment'];
         $rows[] = [
-            $a['n'] === 0 ? '(inscription supprimée)' : trim(mb_strtoupper($a['name']) . ' ' . $a['first']),
-            $a['code'],
+            // Équipe : son nom, puis ses archers à la ligne.
+            $teams ? $a['name'] . "\n" . eng_team_members_text($a) : eng_account_label($a),
+            $teams ? implode("\n", array_column($a['team']['members'], 'code')) : $a['code'],
             eng_sessions_text($a),
-            implode(' / ', $a['cats']),
+            $teams ? $a['team']['cat_name'] : implode(' / ', $a['cats']),
             eng_pdf_money($a['due']),
             $statuses[$a['status']],
             // Moyen et date, puis la note (n° de chèque…) à la ligne. Exonéré : la note seule.
@@ -154,7 +178,7 @@ function eng_club_recap(IanseoPdf $pdf, array $club, array $list, $tour, $note, 
         ];
     }
     eng_pdf_table($pdf,
-        [['Archer', 27, 'L'], ['Licence', 11, 'L'], ['Départ(s)', 8, 'L'], ['Catégorie', 13, 'L'], ['Dû', 10, 'R'], ['Statut', 13, 'L'], ['Paiement', 25, 'L']],
+        [[$teams ? 'Équipe' : 'Archer', 27, 'L'], ['Licence', 11, 'L'], [$teams ? 'Départ' : 'Départ(s)', 8, 'L'], ['Catégorie', 13, 'L'], ['Dû', 10, 'R'], ['Statut', 13, 'L'], ['Paiement', 25, 'L']],
         $rows, ['Total', '', '', '', eng_pdf_money($club['due']), '', '']);
 
     eng_pdf_section($pdf, 'Bilan', 25);
@@ -175,7 +199,7 @@ if (isset($_GET['account'])) {
     $a = $accounts[(string) $_GET['account']] ?? null;
     if (!$a || $a['n'] === 0) {
         http_response_code(404);
-        exit('Archer introuvable dans cette compétition.');
+        exit(eng_unit_title(1) . ' introuvable dans cette compétition.');
     }
     $pdf = eng_pdf_new('Greffe - Reçu d\'inscription');
     eng_receipt($pdf, $a, $tour, $note, $methods, $divs, $clss, $printed);

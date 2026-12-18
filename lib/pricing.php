@@ -23,9 +23,15 @@
  *       ],
  *       'note'     => '',                       // mention en pied de reçu
  *       'method'   => 'especes',                // mode de paiement proposé par défaut (clé de eng_methods)
- *       'champ'    => ['on' => true, 'level' => 'dep', 'prefix' => '1086',   // mode championnat
+ *       'champ'    => ['on' => true, 'level' => 'dep', 'prefix' => '1099',   // mode championnat
  *                      'young' => 7.0, 'adult' => 10.0, 'youngCls' => ['U11H', …]],
+ *       'tdm'      => ['on' => null,             // manche TDM : null = jamais réglé (actif si TDM détecté)
+ *                      'prices' => ['CL' => 30.0, 'NEO' => null],   // prix PAR ÉQUIPE, par catégorie
+ *                      'default' => 30.0],       // catégorie sans prix
  *     ]
+ *
+ * Mode TDM (lib/tdm.php) : sur une manche du Trophée des Mixtes, le compte est une équipe et son prix celui de sa
+ * catégorie (eng_tdm_price) ; les règles ci-dessus ne servent pas.
  *
  * Une grille donne le prix TOTAL selon le nombre de départs (pas un prix par
  * départ). Une case vide vaut null.
@@ -195,6 +201,7 @@ function eng_normalize_config(array $raw, $sessions)
         'note'     => eng_clean_note($raw['note'] ?? ''),
         'method'   => eng_clean_method($raw['method'] ?? ''),
         'champ'    => eng_clean_champ($raw['champ'] ?? []),
+        'tdm'      => eng_clean_tdm($raw['tdm'] ?? []),
     ];
 }
 
@@ -220,6 +227,7 @@ function eng_config_from_row($row, $sessions, $org = '')
         'note'    => $row['EcReceiptNote'] ?? '',
         'method'  => $row['EcPayMethod'] ?? '',
         'champ'   => json_decode((string) ($row['EcChamp'] ?? ''), true) ?: [],
+        'tdm'     => json_decode((string) ($row['EcTdm'] ?? ''), true) ?: [],
         'org'     => $org,
     ], $sessions);
 }
@@ -385,6 +393,7 @@ function eng_config_from_post(array $post, $sessions, $org = '')
         'note'    => $post['note'] ?? '',
         'method'  => $post['method'] ?? '',
         'champ'   => $post['champ'] ?? [],
+        'tdm'     => $post['tdm'] ?? [],
         'org'     => $org,
     ], $sessions);
 }
@@ -495,7 +504,7 @@ function eng_validate_config(array $config, array $raw = [])
         if (strlen($ch['prefix']) !== $len) {
             $errors[] = 'Mode championnat : le code ' . ($ch['level'] === 'reg' ? 'région' : 'département')
                 . ' doit faire ' . $len . ' chiffres (début du code club, par exemple '
-                . ($ch['level'] === 'reg' ? '10' : '1086') . ').';
+                . ($ch['level'] === 'reg' ? '10' : '1099') . ').';
         }
         foreach (['young' => 'jeune', 'adult' => 'adulte'] as $k => $l) {
             if (trim((string) ($rawCh[$k] ?? '')) !== '' && $ch[$k] === null) {
@@ -539,8 +548,10 @@ function eng_grid_decreases(array $grid)
 /** Vrai si rien n'est configuré : aucune règle, pas de grille par défaut, base à 0, pas de mode championnat. */
 function eng_config_is_empty(array $config)
 {
+    // Prix TDM saisis (manche du Trophée des Mixtes) : la configuration n'est pas vide.
+    $tdm = array_filter($config['tdm']['prices'] ?? [], function ($v) { return $v !== null; });
     return !$config['rules'] && eng_grid_is_empty($config['default']) && $config['base'] <= 0
-        && empty($config['champ']['on']);
+        && empty($config['champ']['on']) && !$tdm && ($config['tdm']['default'] ?? null) === null;
 }
 
 // ── Mode championnat ─────────────────────────────────────────────────────────
@@ -559,7 +570,7 @@ function eng_champ_prefix_len($level)
 
 /**
  * Préfixe proposé à partir du code de l'organisateur (ToCommitee) :
- * 1086000 → « 1086 » en départemental, « 10 » en régional. '' si le code
+ * 1099000 → « 1099 » en départemental, « 10 » en régional. '' si le code
  * n'est pas un code FFTA numérique assez long.
  */
 function eng_champ_prefix_from_org($org, $level)
@@ -618,7 +629,7 @@ function eng_champ_to_json(array $champ)
 
 /**
  * Le club de l'archer est-il dans le département ou la région du championnat ?
- * Comparaison du début du code club : 1086197 commence par 1086, 0437155 non.
+ * Comparaison du début du code club : 1099197 commence par 1099, 0499155 non.
  */
 function eng_champ_in_zone(array $champ, $club)
 {
@@ -645,4 +656,63 @@ function eng_champ_price(array $config, $class, $club)
         'label'  => 'Championnat — ' . ($young ? 'jeune' : 'adulte'),
         'short'  => false,
     ];
+}
+
+/**
+ * Bloc TDM normalisé. 'on' : null tant que l'organisateur n'a rien choisi (le mode suit alors la détection de la
+ * manche TDM), sinon son choix. Le formulaire envoie tdm[seen] : une case décochée vaut alors « non ».
+ */
+function eng_clean_tdm($raw)
+{
+    if (is_object($raw)) $raw = (array) $raw;
+    if (!is_array($raw)) $raw = [];
+    if (!empty($raw['seen'])) {
+        $on = !empty($raw['on']);
+    } else {
+        $on = array_key_exists('on', $raw) && $raw['on'] !== null ? (bool) $raw['on'] : null;
+    }
+    $prices = [];
+    foreach ((is_array($raw['prices'] ?? null) ? $raw['prices'] : []) as $cat => $v) {
+        $cat = strtoupper(trim((string) $cat));
+        if ($cat === '' || !preg_match('/^[A-Z0-9]{1,8}$/', $cat)) continue;
+        $prices[$cat] = eng_parse_amount($v);
+    }
+    return ['on' => $on, 'prices' => $prices, 'default' => eng_parse_amount($raw['default'] ?? null)];
+}
+
+/** JSON à stocker pour le bloc TDM ('' tant qu'il n'a rien contenu). */
+function eng_tdm_to_json(array $tdm)
+{
+    $prices = array_filter($tdm['prices'] ?? [], function ($v) { return $v !== null; });
+    if (($tdm['on'] ?? null) === null && !$prices && ($tdm['default'] ?? null) === null) return '';
+    return json_encode(['on' => $tdm['on'], 'prices' => $prices, 'default' => $tdm['default']], JSON_UNESCAPED_UNICODE);
+}
+
+/**
+ * Mode TDM actif ? Seulement sur une manche TDM détectée (module TDM présent, épreuves TDM), et sauf si
+ * l'organisateur l'a coupé dans les tarifs.
+ */
+function eng_tdm_on(array $config, $detected)
+{
+    return (bool) $detected && ($config['tdm']['on'] ?? null) !== false;
+}
+
+/**
+ * Prix d'une équipe TDM : celui de sa catégorie, sinon le prix par défaut, sinon 0 (signalé « sans prix »).
+ *
+ * @param string $cat     Code de la catégorie (« CL »).
+ * @param string $catName Libellé (« Arc classique »).
+ * @return array Même forme qu'eng_price : total, source 'tdm' (ou 'none' sans prix), rule = code de la catégorie
+ *               ou 'default', label, short.
+ */
+function eng_tdm_price(array $config, $cat, $catName = '')
+{
+    $tdm = $config['tdm'] ?? [];
+    $p = $tdm['prices'][$cat] ?? null;
+    $name = $catName !== '' ? $catName : $cat;
+    if ($p !== null) return ['total' => $p, 'source' => 'tdm', 'rule' => $cat, 'label' => 'TDM — ' . $name, 'short' => false];
+    if (($tdm['default'] ?? null) !== null) {
+        return ['total' => $tdm['default'], 'source' => 'tdm', 'rule' => 'default', 'label' => 'TDM — prix par défaut', 'short' => false];
+    }
+    return ['total' => 0.0, 'source' => 'none', 'rule' => null, 'label' => 'TDM — aucun prix saisi', 'short' => false];
 }

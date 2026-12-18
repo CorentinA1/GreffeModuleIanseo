@@ -28,19 +28,30 @@ Une **règle** regroupe un libellé (« Jeunes », « Adultes »…), des divisi
 - **Mode championnat** (cadre en haut de la page, case « Championnat départemental ou régional ») : un **prix
   unique jeune** et un **prix unique adulte** pour les archers du territoire, quel que soit leur nombre de départs.
   - **Territoire :** un archer en fait partie quand le **code de son club commence par le code du territoire** :
-    4 chiffres pour un département (1086 : 1086197 oui, 0437155 non), 2 pour une région (10). Le code est proposé
-    d'après le code de l'organisateur (1086000 → 1086), modifiable ; la page indique combien de clubs inscrits
+    4 chiffres pour un département (1099 : 1099197 oui, 0499155 non), 2 pour une région (10). Le code est proposé
+    d'après le code de l'organisateur (1099000 → 1099), modifiable ; la page indique combien de clubs inscrits
     commencent par ce code.
   - **Classes jeunes :** cochées d'office de U11 à U21 ; les autres classes paient le tarif adulte.
   - **Archers hors territoire :** ils suivent les règles, la grille par défaut et le tarif de base, comme sans le mode.
   - **Règle prioritaire :** une règle cochée « Prioritaire sur le tarif championnat » passe aussi avant le prix
     jeune / adulte pour les archers du territoire (exemple : le club hôte paie moins cher). Dans « Clubs », choisissez
     **Club organisateur** si l'organisateur de la compétition est le club hôte, ou **Clubs choisis** en cochant le
-    club hôte si l'organisateur est un comité (code en 000, comme 1086000 : aucun archer n'a ce code club).
+    club hôte si l'organisateur est un comité (code en 000, comme 1099000 : aucun archer n'a ce code club).
   - Dans Paiements et Rapport - Bilan, ces archers apparaissent sous « Championnat — jeune » et « Championnat — adulte ».
 
 ![Cadre « Mode championnat » de la page Tarifs : niveau, code du territoire, tarifs jeune et adulte, classes jeunes](img/tarifs-championnat.png)
 
+- **Manche du Trophée des Mixtes (TDM)** : sur une compétition préparée avec le module TDM (épreuves par équipe du
+  Trophée des Mixtes), le cadre « Manche du Trophée des Mixtes (TDM) » apparaît et le module passe en **inscription
+  par équipe** : on paie pour une équipe de deux archers, pas pour chaque archer.
+  - **Prix par catégorie d'équipe :** néo-licenciés, arc classique, arc à poulies, arc nu. Une case laissée vide prend
+    le **prix par défaut** ; sans prix du tout, l'équipe ne doit rien et la page le signale.
+  - **Inscription par équipe :** décochez la case pour revenir aux règles par archer (cadres ci-dessus).
+  - Les équipes sont celles composées dans TDM (TDM → Équipes). Les archers pas encore placés dans une équipe ne
+    figurent pas dans Paiements : la page le signale avec un lien vers la composition des équipes.
+  - Paiements, reçus, récapitulatifs clubs, liste papier du greffe, Rapport - Bilan et CSV comptent alors des
+    équipes. « Régler le club » règle toutes les équipes d'un club d'un coup. Le module TDM affiche ces paiements sur
+    sa propre feuille de greffe.
 - **Mode de paiement par défaut :** le moyen proposé d'office sur chaque ligne de la page Paiements et pour le
   règlement d'un club (cadre « Paiements ») ; espèces si rien n'est réglé. Il se change archer par archer, sans
   toucher aux autres lignes.

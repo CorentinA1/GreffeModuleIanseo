@@ -1,12 +1,22 @@
 # Nouveautés de chaque version
 
+## 1.10.0
+
+- **Manche du Trophée des Mixtes (TDM)** : sur une compétition préparée avec le module TDM, le Greffe passe de lui-même
+  en **inscription par équipe**. Nouveau cadre dans Tarifs : un prix par catégorie d'équipe (néo-licenciés, arc
+  classique, arc à poulies, arc nu) et un prix par défaut ; case pour revenir à l'inscription par archer.
+- Paiements, reçus, récapitulatifs clubs, liste papier, Rapport - Bilan et exports CSV comptent alors des **équipes** :
+  nom de l'équipe, ses deux archers et leurs licences, sa catégorie, son départ et sa cible. Une équipe se règle seule,
+  ou avec toutes celles de son club (« Régler le club »).
+- Le module TDM lit ces paiements : sa feuille de greffe indique le reste à régler de chaque équipe. Les deux modules
+  restent indépendants : aucun n'a besoin de l'autre.
 ## 1.9.0
 
 - **Tarifs : mode championnat** (départemental ou régional), nouveau cadre en haut de la page Tarifs. Un **prix
   unique jeune** et un **prix unique adulte** pour les archers du territoire, quel que soit le nombre de départs. Un
   archer est du territoire quand son **code club commence par le code du territoire** : 4 chiffres pour un
-  département (1086 : le club 1086197 en est, le club 0437155 non), 2 pour une région (10). Le code est proposé
-  d'après l'organisateur de la compétition (1086000 → 1086) ; la page indique combien de clubs inscrits sont
+  département (1099 : le club 1099197 en est, le club 0499155 non), 2 pour une région (10). Le code est proposé
+  d'après l'organisateur de la compétition (1099000 → 1099) ; la page indique combien de clubs inscrits sont
   concernés. Classes jeunes au choix (U11 à U21 cochées d'office). Les archers des autres départements ou régions
   suivent les règles tarifaires habituelles.
 - **Règle « Prioritaire sur le tarif championnat »** (case sur chaque règle, en mode championnat) : la règle passe
@@ -14,7 +24,7 @@
   l'organisateur est un comité (code en 000), choisir « Clubs choisis » et cocher le club hôte.
 - Paiements et Rapport - Bilan : « Championnat — jeune » et « Championnat — adulte » comme des règles (filtre,
   ventilation). Le mode est repris dans la sauvegarde des tarifs (page Paramètres).
-- **Correction** : dans une règle « Clubs choisis », un club au code tout en chiffres sans zéro devant (1086197)
+- **Correction** : dans une règle « Clubs choisis », un club au code tout en chiffres sans zéro devant (1099197)
   n'apparaissait plus coché en rouvrant la page Tarifs, et il était perdu au prochain enregistrement.
 
 ## 1.8.0
