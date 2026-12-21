@@ -19,12 +19,32 @@ global $CFG;
 require_once __DIR__ . '/boot.php';
 require_once __DIR__ . '/accounts.php';
 
-const ENG_API_VERSION = 1;
+// 2 : eng_api_team_prices.
+const ENG_API_VERSION = 2;
 
 /** Version de l'interface. */
 function eng_api_version()
 {
     return ENG_API_VERSION;
+}
+
+/**
+ * Prix d'inscription d'une équipe, par catégorie, saisis dans les tarifs (manche TDM). Depuis la version 2.
+ *
+ * @return array|null null si l'inscription par équipe n'est pas active (manche non détectée ou coupée dans les
+ *   tarifs). Sinon code de la catégorie => prix (prix par défaut compris), ou null si aucun prix n'est saisi.
+ */
+function eng_api_team_prices($tourId)
+{
+    $GLOBALS['ENG_TOUR'] = (int) $tourId;
+    $config = eng_load_config();
+    if (!eng_tdm_mode($tourId, $config)) return null;
+    $out = [];
+    foreach (eng_tdm_categories() as $cat => $name) {
+        $price = eng_tdm_price($config, $cat, $name);
+        $out[$cat] = $price['source'] === 'none' ? null : (float) $price['total'];
+    }
+    return $out;
 }
 
 /**

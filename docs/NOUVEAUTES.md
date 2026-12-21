@@ -1,5 +1,9 @@
 # Nouveautés de chaque version
 
+## 1.10.1
+
+- Le module TDM peut lire les prix par catégorie d'équipe pour les afficher sur sa page Greffe.
+
 ## 1.10.0
 
 - **Manche du Trophée des Mixtes (TDM)** : sur une compétition préparée avec le module TDM, le Greffe passe de lui-même
