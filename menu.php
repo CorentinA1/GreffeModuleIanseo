@@ -1,7 +1,6 @@
 <?php
 // ── Menu ianseo — module GREFFE (dossier ENGAGEMENT) ─────────────────────────
-// Inclus sur toutes les pages par Common/Menu.php : aucune requête ici (sauf le
-// paramètre ISK-NG Mode, lu et mis en cache par IANSEO), et surtout pas eng_schema() (les tables se créent à l'ouverture d'une page).
+// Inclus sur toutes les pages par Common/Menu.php : aucune requête ici, et surtout pas eng_schema() (les tables se créent à l'ouverture d'une page).
 // Entrées visibles seulement si une compétition est ouverte et que
 // l'utilisateur a au moins la lecture sur les participants.
 if (!empty($on) && !empty($_SESSION['TourId'])
@@ -13,15 +12,6 @@ if (!empty($on) && !empty($_SESSION['TourId'])
     require_once __DIR__ . '/lib/menu-position.php';
     $grEnHaut = eng_menu_position() === 'barre';
 
-    // Page Participants d'IANSEO : type de cible modifiable sur chaque ligne (option de la page Paramètres). Le script
-    // est ajouté à la page ; Partecipants/index.php n'est pas modifié. Droit d'écriture, comme la fiche de l'archer.
-    if (preg_match('#/Partecipants/index\.php$#', (string) ($_SERVER['SCRIPT_NAME'] ?? ''))
-        && subFeatureAcl($acl, AclParticipants, 'pEntries') >= AclReadWrite && eng_faces_inline()) {
-        $grJs = __DIR__ . '/js/participants-faces.js';
-        echo '<script src="' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/js/participants-faces.js?v=' . @filemtime($grJs)
-            . '" data-api="' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/participants-faces.php" defer></script>';
-    }
-
     // Même clé partout ('Greffe') : le premier élément est le titre du sous-menu.
     if (!isset($ret['MODS']['Greffe'])) $ret['MODS']['Greffe'][] = 'Greffe';
 
@@ -32,10 +22,8 @@ if (!empty($on) && !empty($_SESSION['TourId'])
     }
     $ret['MODS']['Greffe'][] = 'Éditions|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/editions.php';
     $ret['MODS']['Greffe'][] = 'Rapport - Bilan|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/reporting.php';
-    // Feuilles de marque : seulement avec ScoreKeeper NG, NG PRO ou NG Live activé et la lecture sur les
-    // qualifications (même test que eng_scorecards_tab(), lib/boot.php). Un paramètre lu, mis en cache par IANSEO.
-    if (in_array((string) getModuleParameter('ISK-NG', 'Mode', ''), ['ng-lite', 'ng-pro', 'ng-live'], true)
-        && subFeatureAcl($acl, AclQualification) >= AclReadOnly) {
+    // Feuilles de marque : lecture sur les qualifications (même test que eng_scorecards_tab(), lib/boot.php).
+    if (subFeatureAcl($acl, AclQualification) >= AclReadOnly) {
         $ret['MODS']['Greffe'][] = 'Feuilles de marque|' . $CFG->ROOT_DIR . 'Modules/Custom/ENGAGEMENT/feuilles.php';
     }
     if (subFeatureAcl($acl, AclParticipants, 'pEntries') >= AclReadWrite) {

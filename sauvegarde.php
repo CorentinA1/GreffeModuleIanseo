@@ -9,7 +9,6 @@
  *   POST action=apply    import confirmé, recalculé sur la base du moment, en une transaction
  *   POST action=forget   abandon de l'import en attente
  *   POST action=menu     place du menu « Greffe » dans IANSEO (administrateur ; lib/menu-position.php)
- *   POST action=faces    type de cible modifiable sur la page Participants d'IANSEO (administrateur ; participants-faces.php)
  *
  * Les tarifs et paiements ne sont pas dans l'export de compétition d'IANSEO :
  * ce fichier les garde à part, ou les passe d'un serveur à l'autre (dev vers
@@ -92,19 +91,6 @@ if ($action === 'preview') {
     }
     $_SESSION['ENG_FLASH_SAVE'] = $msg;
     header('Location: ' . $self . '#menu');
-    exit;
-} elseif ($action === 'faces') {
-    eng_check_token();
-    $on = !empty($_POST['faces_inline']);
-    if (!$menuAdmin) {
-        $msg = ['err', 'Seul l\'administrateur peut changer ce réglage.'];
-    } elseif (!eng_faces_set_inline($on)) {
-        $msg = ['err', 'Réglage non enregistré : le dossier du module n\'est pas accessible en écriture.'];
-    } else {
-        $msg = ['ok', 'Page Participants d\'IANSEO : type de cible ' . ($on ? 'modifiable sur chaque ligne.' : 'modifiable seulement dans la fiche de l\'archer (comme IANSEO).')];
-    }
-    $_SESSION['ENG_FLASH_SAVE'] = $msg;
-    header('Location: ' . $self . '#faces');
     exit;
 } elseif ($action === 'forget') {
     eng_check_token();
@@ -203,19 +189,20 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
     /* Couleurs : variables d'IANSEO (Common/Styles/colors.css), redéfinies par le module THEME pour chaque palette
        et pour le mode sombre. États : --text-success / --text-danger / --text-warning mêlées à --black (texte) ou à
        --row-background (fonds), lisibles dans les deux modes. */
-    --bleu:var(--header-dark); --sur-bleu:var(--row-main-text); --bleu-fonce:var(--main-text); --bleu-clair:var(--table-background);
-    --bleu-survol:color-mix(in srgb, var(--header-dark) 82%, var(--black)); --lien:var(--thm-link, var(--header-dark));
-    --gris:var(--text-dark); --sous:var(--text-muted); --bord:var(--input-border); --fond:var(--header-light);
-    --carte:var(--row-background); --champ:var(--text-white); --champ-texte:var(--black);
+    --bleu:var(--header-td, var(--header-dark)); --bandeau:var(--header-background, var(--header-dark));
+    --teinte:color-mix(in srgb, var(--thm-link, var(--header-dark)) 9%, var(--row-background)); --sur-bleu:var(--row-main-text); --bleu-fonce:var(--main-text); --bleu-clair:var(--table-background);
+    --lien:var(--thm-link, var(--header-dark));
+    --gris:var(--text-dark); --sous:color-mix(in srgb, var(--text-muted) 65%, var(--black)); --bord:var(--input-border); --fond:var(--header-light);
+    --carte:var(--row-background); --champ:var(--row-background); --champ-texte:var(--black);
     --vert:color-mix(in srgb, var(--text-success) 60%, var(--black)); --ok-fond:color-mix(in srgb, var(--text-success) 14%, var(--row-background)); --ok-bord:color-mix(in srgb, var(--text-success) 45%, var(--row-background));
     --rouge:color-mix(in srgb, var(--text-danger) 70%, var(--black)); --err-fond:color-mix(in srgb, var(--text-danger) 14%, var(--row-background)); --err-bord:color-mix(in srgb, var(--text-danger) 45%, var(--row-background));
     --orange:color-mix(in srgb, var(--text-warning) 50%, var(--black)); --warn-fond:color-mix(in srgb, var(--text-warning) 16%, var(--row-background)); --warn-bord:color-mix(in srgb, var(--text-warning) 55%, var(--row-background));
     max-width:980px; margin:0 auto; color:var(--gris); font-size:13px; }
 #eng a { color:var(--lien); }
-#eng .card { border:1px solid var(--bord); border-radius:6px; background:var(--carte); box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:16px; }
-#eng .card > h3 { margin:0; padding:10px 14px; font-size:14px; color:var(--sur-bleu); background:var(--bleu); border-radius:5px 5px 0 0; }
+#eng .card { border:1px solid var(--bord); border-radius:12px; background:var(--carte); margin-bottom:16px; }
+#eng .card > h3 { margin:0; padding:10px 14px; font-size:14px; color:var(--bleu-fonce); background:var(--teinte); border-bottom:1px solid var(--bord); border-radius:11px 11px 0 0; }
 #eng .card > div { padding:14px; }
-#eng .msg { border-radius:6px; padding:10px 14px; margin-bottom:12px; }
+#eng .msg { border-radius:8px; padding:10px 14px; margin-bottom:12px; }
 #eng .msg ul { margin:4px 0 0 18px; padding:0; }
 #eng .msg.ok   { background:var(--ok-fond); border:1px solid var(--ok-bord); color:var(--vert); }
 #eng .msg.err  { background:var(--err-fond); border:1px solid var(--err-bord); color:var(--rouge); }
@@ -226,12 +213,12 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 #eng .kv { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:0 0 12px; }
 #eng .kv b { color:var(--bleu-fonce); font-weight:600; }
 #eng .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-#eng input[type=file] { background:var(--champ); color:var(--champ-texte); padding:5px; border:1px solid var(--bord); border-radius:5px; }
+#eng input[type=file] { background:var(--champ); color:var(--champ-texte); padding:5px; border:2px solid var(--bord); border-radius:8px; }
 #eng label.check { display:flex; gap:8px; align-items:flex-start; margin:10px 0; font-weight:600; }
 #eng label.check span { font-weight:normal; color:var(--sous); display:block; }
-#eng .btn, #eng button { display:inline-block; border-radius:6px; cursor:pointer; padding:8px 18px; font-size:13px; font-weight:600; text-decoration:none; }
-#eng .btn.primary, #eng button.primary { background:var(--bleu); border:1px solid var(--bleu); color:var(--sur-bleu); }
-#eng .btn.primary:hover, #eng button.primary:hover { background:var(--bleu-survol); }
+#eng .btn, #eng button { display:inline-block; border-radius:10px; cursor:pointer; padding:8px 18px; font-size:13px; font-weight:700; text-decoration:none; }
+#eng .btn.primary, #eng button.primary { background:var(--bandeau); border:1px solid var(--bleu); color:var(--sur-bleu); }
+#eng .btn.primary:hover, #eng button.primary:hover { opacity:.85; }
 #eng button.ghost { background:var(--carte); border:1px solid var(--bord); color:var(--gris); }
 #eng .exports { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; }
 #eng .export { display:flex; flex-direction:column; gap:6px; align-items:flex-start; border:1px solid var(--bord);
@@ -360,21 +347,6 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
                 <?php endforeach; ?>
                 <button type="submit" class="primary">Enregistrer</button>
                 <span class="sub">Visible au prochain affichage d'une page.</span>
-            </form>
-        </div>
-    </div>
-
-    <div class="card" id="faces">
-        <h3>Page Participants d'IANSEO</h3>
-        <div>
-            <p class="help">IANSEO ne permet de changer le type de cible d'un archer que dans sa fiche (double-clic sur la
-                ligne). Activé, un clic sur la colonne <b>Type de cible</b> ouvre une liste, comme pour la classe : les types
-                prévus pour la division et la classe de l'archer. Réglage du serveur ; IANSEO n'est pas modifié.</p>
-            <form method="post" action="<?= eng_h($self) ?>">
-                <?= eng_token_field() ?><input type="hidden" name="action" value="faces">
-                <label class="check"><input type="checkbox" name="faces_inline" value="1"<?= eng_faces_inline() ? ' checked' : '' ?>>
-                    <div>Type de cible modifiable sur chaque ligne<span>Participants › Liste (simple) ; droit « Participants » en écriture.</span></div></label>
-                <button type="submit" class="primary">Enregistrer</button>
             </form>
         </div>
     </div>

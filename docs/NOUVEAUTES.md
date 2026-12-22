@@ -1,5 +1,26 @@
 # Nouveautés de chaque version
 
+## 1.11.0
+
+- **Nouvelle présentation**, assortie à l'interface d'IANSEO rev 127 : bandeau et boutons en dégradé, cartes à titre teinté,
+  tableaux arrondis. Les pages et les boutons restent à la même place. Fonctionne aussi avec les IANSEO plus anciens.
+- **Onglet « Feuilles de marque » réorganisé**, et toujours proposé (ScoreKeeper n'est plus nécessaire pour l'ouvrir) :
+  toutes les feuilles y sont, en deux volets, **Avant le tir** (à remplir à la main) et **Après le tir** (remplies avec
+  les flèches saisies, ScoreKeeper activé).
+- **Modèle Résult'Arc**, pour la salle et le TAE, dans l'esprit des feuilles de l'ancien logiciel de la FFTA :
+  - **qualification** : une feuille A4 paysage par archer, une distance par moitié, report et total général, barrages,
+    signatures ; cible en grand avec le blason, QR code ScoreKeeper en option ; un départ, une cible ou une plage ;
+  - **duels individuels** : une feuille par archer, une case par phase de son épreuve, en sets ou au cumul selon
+    l'épreuve ; petite finale et finale dans une seule case, avec leurs deux cibles ;
+  - feuilles **vierges** pour les deux ;
+  - barrages de qualification : trois lignes à remplir avant le tir ; après, seulement ceux saisis dans IANSEO.
+- **Après le tir, deux modèles au choix**, Résult'Arc ou IANSEO : PDF d'un archer, d'un club, de toute la compétition, et
+  archive ZIP. Duels remplis au modèle Résult'Arc : quand l'épreuve est terminée. Équipes : feuille d'IANSEO.
+- **Page Participants d'IANSEO : option « Type de cible modifiable sur chaque ligne » retirée**. Les versions récentes
+  d'IANSEO le font elles-mêmes ; sur une version plus ancienne, le type de cible se change dans la fiche de l'archer.
+- **Lisibilité avec la nouvelle interface d'IANSEO** (rev 127) : petits textes gris plus foncés, et fond des champs qui
+  suit celui d'IANSEO, pour rester lisible si un mode sombre est activé.
+
 ## 1.10.1
 
 - Le module TDM peut lire les prix par catégorie d'équipe pour les afficher sur sa page Greffe.

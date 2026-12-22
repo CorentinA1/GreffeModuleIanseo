@@ -4,7 +4,8 @@
  * un PDF par épreuve et par phase (phases terminées seulement).
  *
  * Construite par étapes, comme l'archive de la qualification (même dossier temporaire, même téléchargement) :
- *   POST do=start  team, Event[], Mode (event|phase), ScoreFlags, TeamComponents → identifiant, nombre de fichiers ;
+ *   POST do=start  team, Event[], Mode (event|phase), ScoreFlags, TeamComponents ; ou modele=ra (modèle
+ *                            Résult'Arc, individuel, un PDF par épreuve terminée) → identifiant, nombre de fichiers ;
  *   POST do=step   job=…  → UN fichier : la feuille d'IANSEO (Final/…/PDFScoreMatch.php) ne se charge qu'une fois
  *                            par requête (elle déclare ses fonctions) ;
  *   POST do=finish job=…  → archive rangée, adresse de téléchargement (feuilles-zip.php?dl=…).
@@ -15,6 +16,9 @@ require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/scorecards.php';
 require_once __DIR__ . '/lib/finalcards.php';
 require_once $CFG->DOCUMENT_PATH . 'Common/Lib/Fun_Phases.inc.php';
+require_once __DIR__ . '/lib/participants.php';
+require_once __DIR__ . '/lib/marque.php';
+require_once __DIR__ . '/lib/duels.php';
 
 /** Réponse JSON et fin (en-têtes posés par la feuille d'IANSEO retirés). */
 function eng_fc_json(array $data)
@@ -34,15 +38,18 @@ eng_check_token();
 $fcDo = (string) ($_POST['do'] ?? '');
 
 if ($fcDo === 'start') {
-    $fcTeam = !empty($_POST['team']);
+    $fcRa   = ($_POST['modele'] ?? '') === 'ra';
+    $fcTeam = !$fcRa && !empty($_POST['team']);
     if (!eng_fc_allowed($fcTeam)) eng_fc_json(['error' => 1, 'msg' => 'Lecture des phases finales non permise.']);
     if (!class_exists('ZipArchive')) eng_fc_json(['error' => 1, 'msg' => 'L\'extension « zip » de PHP manque sur ce serveur.']);
-    $fcMode  = ($_POST['Mode'] ?? '') === 'event' ? 'event' : 'phase';
-    $fcFiles = eng_fc_zip_files(eng_fc_summary($fcTeam)['events'], (array) ($_POST['Event'] ?? []), $fcMode);
+    $fcMode  = $fcRa || ($_POST['Mode'] ?? '') === 'event' ? 'event' : 'phase';
+    $fcSum   = eng_fc_summary($fcTeam)['events'];
+    if ($fcRa) $fcSum = eng_fm_format($ENG_TOUR)['butts'] ? array_filter($fcSum, 'eng_du_ready') : [];
+    $fcFiles = eng_fc_zip_files($fcSum, (array) ($_POST['Event'] ?? []), $fcMode);
     if (!$fcFiles) eng_fc_json(['error' => 1, 'msg' => 'Aucune phase terminée avec des flèches saisies pour les épreuves cochées.']);
-    $fcZip = 'Feuilles-finales-' . (eng_sc_ascii($_SESSION['TourCode'] ?? '') ?: 'competition') . '-' . ($fcTeam ? 'Equipes' : 'Ind')
+    $fcZip = 'Feuilles-finales-' . ($fcRa ? 'ResultArc-' : '') . (eng_sc_ascii($_SESSION['TourCode'] ?? '') ?: 'competition') . '-' . ($fcTeam ? 'Equipes' : 'Ind')
         . '-' . ($fcMode === 'event' ? 'epreuves' : 'phases') . '.zip';
-    $fcJob = eng_sc_job_create(['team' => $fcTeam ? 1 : 0, 'flags' => !empty($_POST['ScoreFlags']),
+    $fcJob = eng_sc_job_create(['ra' => $fcRa, 'logos' => ($_POST['logos'] ?? '1') !== '0', 'team' => $fcTeam ? 1 : 0, 'flags' => !empty($_POST['ScoreFlags']),
         'components' => !empty($_POST['TeamComponents']), 'names' => array_keys($fcFiles), 'zip' => $fcZip], $fcFiles);
     if ($fcJob === '') eng_fc_json(['error' => 1, 'msg' => 'Impossible d\'écrire dans le répertoire temporaire du serveur.']);
     eng_fc_json(['error' => 0, 'job' => $fcJob, 'done' => 0, 'total' => count($fcFiles)]);
@@ -63,6 +70,14 @@ if ($fcDo === 'step') {
     if (!$fcFile) eng_fc_json(['error' => 1, 'msg' => 'Archive introuvable : relancez-la.']);
     if (!eng_fc_allowed((bool) $fcData['team'])) eng_fc_json(['error' => 1, 'msg' => 'Lecture des phases finales non permise.']);
 
+    if (!empty($fcData['ra'])) {
+        $fcEvs = eng_du_events($ENG_TOUR, [$fcFile['event']]);
+        $fcOpt = ['logos' => $fcData['logos'], 'clubs' => []];
+        foreach ($fcEvs as $fcEv) if ($fcOpt['logos']) $fcOpt['clubs'] = eng_part_logos($ENG_TOUR, array_filter(array_column($fcEv['rows'], 'CoCode')));
+        $fcDoc = eng_fm_new_pdf();
+        foreach ($fcEvs as $fcEv) eng_du_draw_event($fcDoc, $fcEv, $fcOpt, true);
+        $fcPdf = $fcEvs ? $fcDoc->Output('', 'S') : '';
+    } else {
     // Requête de l'impression d'IANSEO : une épreuve, ses phases, feuilles remplies.
     $_GET = $_REQUEST = ['Event' => [$fcFile['event']], 'Phase' => $fcFile['phases'], 'ScoreFilled' => 1];
     if ($fcData['flags']) $_GET['ScoreFlags'] = $_REQUEST['ScoreFlags'] = 1;
@@ -71,6 +86,7 @@ if ($fcDo === 'step') {
     ob_start();
     require $CFG->DOCUMENT_PATH . ($fcData['team'] ? 'Final/Team/PDFScoreMatch.php' : 'Final/Individual/PDFScoreMatch.php');
     $fcPdf = (string) ob_get_clean();
+    }
     if (strncmp($fcPdf, '%PDF', 4) !== 0) eng_fc_json(['error' => 1, 'msg' => 'Feuille non produite pour ' . $fcName . '.']);
     $fcDir = eng_sc_job_dir($fcJob) . DIRECTORY_SEPARATOR . 'files' . DIRECTORY_SEPARATOR;
     if (@file_put_contents($fcDir . $fcName . '.pdf', $fcPdf) === false) {

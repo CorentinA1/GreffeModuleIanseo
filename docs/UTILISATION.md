@@ -252,42 +252,62 @@ La mention saisie sur la page Tarifs (cadre « Reçus ») s'imprime en bas de ch
 
 ## 6. Feuilles de marque (Modules → Greffe → Feuilles de marque)
 
-L'onglet n'apparaît que si **Ianseo ScoreKeeper** (NG, NG PRO ou NG Live) est activé sur la compétition (fiche de
-la compétition, « Activer Ianseo ScoreKeeper »). Ces feuilles ne s'appliquent pas aux parcours (campagne, nature, 3D).
+Toutes les feuilles de marque sont ici, en deux volets : **Avant le tir** (à remplir à la main) et **Après le tir** (remplies
+avec les flèches saisies). Deux présentations : le **modèle Résult'Arc**, dans l'esprit des feuilles de l'ancien logiciel de la
+FFTA, et le **modèle IANSEO**.
 
-La feuille est celle d'IANSEO « **Feuille de marque de l'archer avec toutes les distances sur une seule page** »,
-**remplie des flèches saisies** (ScoreKeeper ou saisie manuelle) : flèches, sommes, cumul, total, 10 et 9 / X.
-Une page par archer.
+### Avant le tir
 
-![Feuille de marque complétée d'un archer, ses deux distances sur une page (nom et club floutés)](img/feuilles-feuille.png)
+![Volet Avant le tir : qualification et duels, au nom des archers ou vierges](img/feuilles-avant.png)
 
-- **Deux contrôles** : l'onglet n'apparaît qu'avec ScoreKeeper activé ; puis la page regarde **chaque départ** :
-  - ✔ **flèches saisies** : **toutes** les flèches de **tous** les archers du départ sont saisies (volées × flèches
-    de chaque distance tirée) ; les feuilles de ce départ sont disponibles. Une saisie partielle (un départ arrêté
-    après la première distance, une flèche oubliée…) laisse le départ « en cours » ;
-  - ✎ **saisi sur papier** (totaux saisis, aucune flèche : téléphones en panne, feuilles papier…) : pas de feuille
-    pour ce départ, mais il **ne bloque pas** les autres ;
-  - … **saisie en cours** : pas encore de feuille pour ce départ ; la liste des archers à compléter donne les
-    flèches saisies sur les flèches attendues. Les autres départs n'attendent pas.
+Pour la salle et le TAE, sans ScoreKeeper. Pour un parcours ou un Beursault : feuilles d'IANSEO.
+
+- **Qualification** : une feuille A4 paysage par archer, dans l'ordre des cibles, une distance par moitié, report, total
+  général, trois lignes de barrage, signatures. Un départ ou tous, une cible (5) ou une plage (3-8), avec ou sans logos. **QR
+  code ScoreKeeper** en option, si ScoreKeeper et l'adresse du serveur sont réglés.
+- **Duels individuels** : une feuille par archer, une case par phase de son épreuve, en sets ou au cumul selon l'épreuve ;
+  petite finale et finale dans une seule case, avec leurs deux cibles. Les noms sont connus une fois les duels créés dans IANSEO.
+- **Feuilles vierges**, sans nom : qualification, ou duels à partir de la phase choisie, en sets ou au cumul.
+- **Duels par équipes** : feuilles d'IANSEO (Phases finales › Équipes › Impression des feuilles de marque).
+
+![Feuille de qualification à remplir, modèle Résult'Arc](img/marque-qualification.png)
+
+![Feuille de duels à remplir, modèle Résult'Arc](img/duels-archer.png)
+
+### Après le tir : qualification
+
+Il faut **Ianseo ScoreKeeper** (NG, NG PRO ou NG Live), activé dans la fiche de la compétition (« Activer Ianseo ScoreKeeper »).
+Les parcours (campagne, nature, 3D) ont leurs propres feuilles dans IANSEO.
+
+![Volet Après le tir, affichage par club](img/feuilles-clubs.png)
+
+- La page regarde **chaque départ** :
+  - ✔ **flèches saisies** : **toutes** les flèches de **tous** les archers du départ sont saisies ; ses feuilles sont
+    disponibles. Une saisie partielle laisse le départ « en cours » ;
+  - ✎ **saisi sur papier** (totaux saisis, aucune flèche) : pas de feuille pour ce départ, mais il **ne bloque pas** les autres ;
+  - … **saisie en cours** : la liste des archers à compléter donne les flèches saisies sur les flèches attendues.
 
   Un archer marqué non partant, abandon ou disqualifié (IRM) n'est pas attendu.
-- **Dès qu'un départ est saisi flèche par flèche**, ses feuilles apparaissent :
-  - **Départs** (s'il y en a plusieurs) et **mise en page** : en-tête et pied de page sur la page entière, en-tête
-    et logos de la compétition, drapeaux des clubs ;
-  - **Archive ZIP** : un PDF par club ou par archer, construite par étapes avec une barre de progression ;
-  - **Affichage par club** (un PDF par club) ou **par archer**, regroupés par club (un PDF par archer, et celui de
-    son club) ; **Toutes les feuilles** : un seul PDF, rangé par club.
+- **Modèle au choix** à chaque impression : boutons **Résult'Arc** et **IANSEO** (« toutes les distances sur une seule page »).
+  Options : logos pour Résult'Arc ; en-tête et pied de page, logos de la compétition, drapeaux des clubs pour IANSEO.
+- **Affichage par club** (un PDF par club) ou **par archer**, regroupés par club ; **Toutes les feuilles** : un seul PDF.
+- **Archive ZIP** : un PDF par club ou par archer, construite par étapes avec une barre de progression.
 
-![Page Feuilles de marque, affichage par club (codes et noms des clubs floutés)](img/feuilles-clubs.png)
+![Affichage par archer, regroupés par club](img/feuilles-archers.png)
 
-![Affichage par archer, regroupés par club (noms, licences et clubs floutés)](img/feuilles-archers.png)
+![Feuille d'un archer après le tir, modèle Résult'Arc](img/feuilles-feuille.png)
 
-Les captures de cette section viennent d'une compétition réelle : noms, licences et clubs y sont floutés.
+### Après le tir : phases finales
 
-### Phases finales
+![Phases finales : une page par archer (Résult'Arc) et une page par match (IANSEO)](img/feuilles-finales.png)
 
-Sous la qualification, le bloc **Phases finales** sort la feuille de match d'IANSEO (Phases finales › Impression des
-feuilles de marque, une feuille par match) **remplie des flèches saisies** : flèches, sets ou cumul, barrage,
+**Une page par archer, toutes ses phases** (modèle Résult'Arc, individuel) : un PDF pour les épreuves cochées, ou une archive ZIP
+avec un PDF par épreuve. Une épreuve est proposée quand elle est **terminée**, finale comprise.
+
+![Duels d'un archer après le tir, modèle Résult'Arc](img/duels-remplis.png)
+
+**Une page par match** (modèle IANSEO) : la feuille de match d'IANSEO (Phases finales › Impression des
+feuilles de marque) **remplie des flèches saisies** : flèches, sets ou cumul, barrage,
 vainqueur coché. Une page par match. Individuel et équipes (choix « Matchs » quand la compétition a les deux), selon
 les droits IANSEO de lecture des phases finales.
 
@@ -336,12 +356,6 @@ serveur de test vers celui de la compétition).
   d'IANSEO (groupes séparés par des traits). Réglage du serveur : il vaut pour toutes les compétitions et tous les
   utilisateurs, et il est gardé par les mises à jour du module (fichier `menu.local.json` dans le dossier du module).
   IANSEO n'est pas modifié : le module range seulement son propre menu.
-- **Page Participants d'IANSEO** (administrateur seulement) : case **Type de cible modifiable sur chaque ligne**.
-  IANSEO ne change le type de cible d'un archer que dans sa fiche (double-clic sur la ligne) ; activée, un **clic sur la
-  colonne Type de cible** de Participants › Liste (simple) ouvre une liste, comme pour la classe, avec les types prévus
-  pour la division et la classe de l'archer (Échap pour annuler). Droit « Participants » en écriture. Réglage du
-  serveur, gardé par les mises à jour (même fichier `menu.local.json`) ; IANSEO n'est pas modifié : le module ajoute
-  la liste à sa page.
 
 ## Droits d'accès
 

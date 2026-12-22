@@ -55,21 +55,6 @@ function eng_menu_set_position($position, $file = null)
 }
 
 /**
- * Type de cible modifiable sur la page Participants d'IANSEO (liste déroulante sur chaque ligne, js/participants-faces.js).
- * Désactivé si rien n'est enregistré.
- */
-function eng_faces_inline($file = null)
-{
-    return !empty(eng_local_settings($file)['facesInline']);
-}
-
-/** Active ou désactive la liste déroulante des types de cible. */
-function eng_faces_set_inline($on, $file = null)
-{
-    return eng_local_set('facesInline', $on ? true : null, $file);
-}
-
-/**
  * Réglages locaux du serveur (menu.local.json) ; tableau vide si le fichier manque ou est illisible.
  *
  * @param string|null $file

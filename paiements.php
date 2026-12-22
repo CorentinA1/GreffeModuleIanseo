@@ -174,30 +174,33 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
     /* Couleurs : variables d'IANSEO (Common/Styles/colors.css), redéfinies par le module THEME pour chaque palette
        et pour le mode sombre. États : --text-success / --text-danger / --text-warning mêlées à --black (texte) ou à
        --row-background (fonds), lisibles dans les deux modes. */
-    --bleu:var(--header-dark); --sur-bleu:var(--row-main-text); --bleu-fonce:var(--main-text); --bleu-clair:var(--table-background);
-    --bleu-survol:color-mix(in srgb, var(--header-dark) 82%, var(--black)); --lien:var(--thm-link, var(--header-dark));
-    --gris:var(--text-dark); --sous:var(--text-muted); --bord:var(--input-border); --fond:var(--header-light);
-    --carte:var(--row-background); --champ:var(--text-white); --champ-texte:var(--black);
+    --bleu:var(--header-td, var(--header-dark)); --bandeau:var(--header-background, var(--header-dark));
+    --teinte:color-mix(in srgb, var(--thm-link, var(--header-dark)) 9%, var(--row-background)); --sur-bleu:var(--row-main-text); --bleu-fonce:var(--main-text); --bleu-clair:var(--table-background);
+    --lien:var(--thm-link, var(--header-dark));
+    --gris:var(--text-dark); --sous:color-mix(in srgb, var(--text-muted) 65%, var(--black)); --bord:var(--input-border); --fond:var(--header-light);
+    --carte:var(--row-background); --champ:var(--row-background); --champ-texte:var(--black);
     --vert:color-mix(in srgb, var(--text-success) 60%, var(--black)); --ok-fond:color-mix(in srgb, var(--text-success) 14%, var(--row-background)); --ok-bord:color-mix(in srgb, var(--text-success) 45%, var(--row-background));
     --rouge:color-mix(in srgb, var(--text-danger) 70%, var(--black)); --err-fond:color-mix(in srgb, var(--text-danger) 14%, var(--row-background)); --err-bord:color-mix(in srgb, var(--text-danger) 45%, var(--row-background));
     --orange:color-mix(in srgb, var(--text-warning) 50%, var(--black)); --warn-fond:color-mix(in srgb, var(--text-warning) 16%, var(--row-background)); --warn-bord:color-mix(in srgb, var(--text-warning) 55%, var(--row-background));
     margin:0 auto; color:var(--gris); font-size:13px; }
-#eng .msg { border-radius:6px; padding:10px 14px; margin-bottom:12px; }
+#eng .msg { border-radius:8px; padding:10px 14px; margin-bottom:12px; }
 #eng .msg.ok  { background:var(--ok-fond); border:1px solid var(--ok-bord); color:var(--vert); }
 #eng .msg.err { background:var(--err-fond); border:1px solid var(--err-bord); color:var(--rouge); }
 #eng .msg.warn { background:var(--warn-fond); border:1px solid var(--warn-bord); color:var(--orange); }
-#eng .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--bleu-clair);
-            border-left:4px solid var(--bleu); border-radius:0 6px 6px 0; padding:10px 14px; margin-bottom:12px; }
-#eng select, #eng input[type=text], #eng input[type=search] { padding:5px 7px; border:1px solid var(--bord); background:var(--champ); color:var(--champ-texte);
-            border-radius:5px; font-size:13px; }
+#eng .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--teinte);
+            border-left:4px solid var(--lien); border-radius:0 6px 6px 0; padding:10px 14px; margin-bottom:12px; }
+#eng select, #eng input[type=text], #eng input[type=search] { padding:5px 7px; border:2px solid var(--bord); background:var(--champ); color:var(--champ-texte);
+            border-radius:8px; font-size:13px; }
 #eng .kpis { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
 #eng .kpi { background:var(--carte); border:1px solid var(--bord); border-radius:6px; padding:8px 14px; min-width:130px; }
 #eng .kpi span { display:block; font-size:11px; color:var(--sous); }
 #eng .kpi b { font-size:18px; color:var(--bleu-fonce); }
 #eng .kpi.left b { color:var(--rouge); }
 #eng .kpi.waived b { color:var(--gris); }
-#eng table.acc { border-collapse:collapse; width:100%; background:var(--carte); }
-#eng table.acc th { background:var(--bleu); color:var(--sur-bleu); text-align:left; padding:6px 8px; font-size:12px;
+#eng table.acc { border-collapse:separate; border-spacing:0; border:1px solid var(--bord); border-radius:10px; width:100%; background:var(--carte); }
+#eng table.acc tr:first-child > th:first-child { border-top-left-radius:9px; } #eng table.acc tr:first-child > th:last-child { border-top-right-radius:9px; }
+#eng table.acc tr:last-child > td { border-bottom:none; }
+#eng table.acc th { background:var(--bleu-clair); color:var(--bleu-fonce); text-align:left; padding:6px 8px; font-size:12px;
                     position:sticky; top:0; z-index:1; }
 #eng table.acc td { border-bottom:1px solid var(--bleu-clair); padding:5px 8px; vertical-align:middle; }
 #eng table.acc tr:target td { background:var(--warn-fond); }
@@ -214,12 +217,12 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 #eng .badge.exempt, #eng .badge.waived { background:var(--fond); color:var(--gris); }
 #eng form.inline { display:flex; gap:4px; align-items:center; margin:0; flex-wrap:wrap; }
 #eng form.inline input[name=note] { width:110px; }
-#eng button { border-radius:5px; cursor:pointer; padding:4px 10px; font-size:12px; font-weight:600; }
-#eng button.pay { background:var(--bleu); border:1px solid var(--bleu); color:var(--sur-bleu); }
-#eng button.pay:hover { background:var(--bleu-survol); }
+#eng button { border-radius:10px; cursor:pointer; padding:4px 10px; font-size:12px; font-weight:700; }
+#eng button.pay { background:var(--bandeau); border:1px solid var(--bleu); color:var(--sur-bleu); }
+#eng button.pay:hover { opacity:.85; }
 #eng button.ghost { background:var(--carte); border:1px solid var(--bord); color:var(--gris); }
 #eng a.pdf { display:inline-block; border-radius:5px; padding:3px 9px; font-size:12px; font-weight:600; white-space:nowrap;
-             background:var(--carte); border:1px solid var(--bleu); color:var(--lien); text-decoration:none; }
+             background:var(--carte); border:1px solid var(--lien); color:var(--lien); text-decoration:none; }
 #eng a.pdf:hover { background:var(--bleu-clair); }
 #eng button.warn { background:var(--carte); border:1px solid var(--orange); color:var(--orange); }
 #eng .club { border:1px solid var(--bord); border-radius:6px; background:var(--carte); padding:10px 14px; margin:0 0 12px; }

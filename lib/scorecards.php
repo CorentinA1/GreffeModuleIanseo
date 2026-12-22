@@ -16,14 +16,13 @@
 require_once 'Common/pdf/ScorePDF.inc.php';
 
 /**
- * L'onglet « Feuilles de marque » est-il proposé ? Voir eng_scorecards_tab() (lib/boot.php) : ScoreKeeper NG,
- * NG PRO ou NG Live activé, et lecture sur les qualifications.
+ * Feuilles remplies proposées ? ScoreKeeper NG, NG PRO ou NG Live activé, et lecture sur les qualifications.
  *
  * @return bool
  */
 function eng_sc_available()
 {
-    return eng_scorecards_tab();
+    return eng_scorekeeper_on() && eng_scorecards_tab();
 }
 
 /**
@@ -216,7 +215,7 @@ function eng_sc_session_status($archers, $complete, $withArrows, $withScore)
  * feuilles sont disponibles (saisis flèche par flèche). Un archer marqué par un IRM (non partant, abandon,
  * disqualifié…) n'est pas attendu.
  *
- * Deux contrôles : l'onglet n'existe qu'avec ScoreKeeper activé (eng_scorecards_tab()) ; puis, départ par départ,
+ * Deux contrôles : rien sans ScoreKeeper activé (eng_sc_available()) ; puis, départ par départ,
  * les feuilles ne sont proposées que pour les départs dont toutes les flèches sont remontées. Un départ saisi sur
  * papier (totaux sans flèches) est mis de côté ; un départ en cours fait attendre, comme avant.
  *

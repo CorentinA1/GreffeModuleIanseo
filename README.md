@@ -1,13 +1,13 @@
 # Greffe — frais d'inscription pour IANSEO
 
-**Version 1.10.1**
+**Version 1.11.0**
 
 Module IANSEO pour gérer les frais d'inscription d'une compétition :
 - **Tarifs** : les prix, selon la catégorie de l'archer, son club et son nombre de départs ;
 - **Paiements** : le pointage des règlements ;
 - **Éditions** : tous les PDF sur une page (liste papier du greffe, plans de cible : liste par cible, plan des blasons, plan de terrain ; récapitulatifs de clubs, bilan, état des chèques) ;
 - **Rapport - Bilan** : l'état des encaissements, avec exports CSV et PDF ;
-- **Feuilles de marque** (avec Ianseo ScoreKeeper) : les feuilles complétées des scores saisis ; qualification (toutes les distances sur une page) par club ou par archer, phases finales (une page par match) par épreuve et par phase ;
+- **Feuilles de marque** : avant le tir, à remplir à la main (qualification et duels, au nom des archers ou vierges, modèle Résult'Arc) ; après le tir, remplies avec les flèches saisies (Ianseo ScoreKeeper), par club, par archer, par épreuve et par phase, au modèle Résult'Arc ou IANSEO
 - **Reçus PDF** : un reçu par archer, un récapitulatif par club ;
 - **Paramètres** : tarifs et historique des paiements dans deux fichiers, à restaurer ou à importer sur un autre
   serveur ; place du menu « Greffe » dans IANSEO.

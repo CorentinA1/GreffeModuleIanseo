@@ -5,6 +5,7 @@
  *   ?archer=EnId   la feuille d'un archer ;
  *   ?club=CODE     les feuilles des archers d'un club (code vide : archers sans club) ;
  *   ?all=1         toutes les feuilles, rangées par club.
+ *   &modele=ra     modèle Résult'Arc (lib/marque.php ; logos=0 : sans logos) ; sinon, la feuille d'IANSEO.
  * Départs (Sessions[]) et mise en page (ScorePageHeaderFooter, ScoreHeader, ScoreLogos, ScoreFlags) : ceux de la page
  * Feuilles de marque. Lecture seule.
  */
@@ -42,6 +43,16 @@ if (isset($filter['archer'])) {
 }
 
 @set_time_limit(300);
-$pdf = eng_sc_new_pdf($opts);
-eng_sc_draw($pdf, $cards, $comp['distances']);
-$pdf->Output('Feuilles-' . trim($name, '_') . '.pdf', 'I');
+$ra = ($_GET['modele'] ?? '') === 'ra';
+if ($ra) {
+    require_once __DIR__ . '/lib/participants.php';
+    require_once __DIR__ . '/lib/marque.php';
+    $format = eng_fm_format($ENG_TOUR);
+    if (!$format['butts']) eng_fm_stop('Le modèle Résult\'Arc est prévu pour la salle et le TAE.');
+    $pdf = eng_fm_new_pdf();
+    eng_fm_draw_cards($pdf, $ENG_TOUR, $cards, $format, ($_GET['logos'] ?? '1') !== '0');
+} else {
+    $pdf = eng_sc_new_pdf($opts);
+    eng_sc_draw($pdf, $cards, $comp['distances']);
+}
+$pdf->Output('Feuilles-' . ($ra ? 'ResultArc-' : '') . trim($name, '_') . '.pdf', 'I');

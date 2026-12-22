@@ -177,20 +177,24 @@ function eng_db_now()
     return $r ? (string) $r->Now : '';
 }
 
-/** Modes de « Activer Ianseo ScoreKeeper » (fiche de la compétition) qui ouvrent l'onglet Feuilles de marque. */
+/** Modes de « Activer Ianseo ScoreKeeper » (fiche de la compétition) qui donnent des feuilles de marque remplies. */
 const ENG_SC_ISK_MODES = ['ng-lite', 'ng-pro', 'ng-live'];
 
+/** ScoreKeeper NG, NG PRO ou NG Live activé sur la compétition ouverte ? (feuilles remplies, QR codes) */
+function eng_scorekeeper_on()
+{
+    return !empty($_SESSION['TourId']) && in_array((string) getModuleParameter('ISK-NG', 'Mode', ''), ENG_SC_ISK_MODES, true);
+}
+
 /**
- * Onglet « Feuilles de marque » proposé ? ScoreKeeper NG, NG PRO ou NG Live activé sur la compétition ouverte, et
- * lecture sur les qualifications (comme l'impression des feuilles de marque d'IANSEO). Même test dans menu.php.
+ * Onglet « Feuilles de marque » proposé ? Lecture sur les qualifications, comme l'impression des feuilles de marque
+ * d'IANSEO. Même test dans menu.php.
  *
  * @return bool
  */
 function eng_scorecards_tab()
 {
-    return !empty($_SESSION['TourId'])
-        && in_array((string) getModuleParameter('ISK-NG', 'Mode', ''), ENG_SC_ISK_MODES, true)
-        && hasFullACL(AclQualification, '', AclReadOnly);
+    return !empty($_SESSION['TourId']) && hasFullACL(AclQualification, '', AclReadOnly);
 }
 
 /**
@@ -198,7 +202,7 @@ function eng_scorecards_tab()
  *
  * Les onglets suivent les droits : Tarifs, Paiements et Paramètres (sauvegarde.php) demandent
  * l'écriture sur les participants, Éditions et Reporting la lecture (comme menu.php) ;
- * Feuilles de marque n'apparaît que si ScoreKeeper est activé (eng_scorecards_tab()).
+ * Feuilles de marque demande la lecture sur les qualifications (eng_scorecards_tab()).
  *
  * L'en-tête occupe une bande de 980 px centrée, quelle que soit la largeur du contenu de la page
  * (Paiements : toute la largeur, Rapport : 1100 px) : les onglets restent à la même place d'une page
@@ -225,12 +229,19 @@ html { scrollbar-gutter:stable; }
                  width:min(980px, 100%); margin:6px auto 14px; }
 #eng .eng-head h2 { margin:0; color:var(--bleu-fonce); font-size:18px; }
 #eng .eng-nav { display:flex; gap:4px; flex-wrap:wrap; }
-#eng .eng-nav a { padding:5px 14px; border-radius:16px; border:1px solid var(--bleu); color:var(--lien);
+#eng .eng-nav a { padding:5px 14px; border-radius:16px; border:1px solid var(--lien); color:var(--lien);
                   background:var(--carte); font-weight:600; font-size:13px; text-decoration:none; }
 #eng .eng-nav a:hover { background:var(--bleu-clair); }
-#eng .eng-nav a.on { background:var(--bleu); color:var(--sur-bleu); cursor:default; }
+#eng .eng-nav a.on { background:var(--bandeau); color:var(--sur-bleu); cursor:default; }
 #eng .eng-nav a.eng-help { border:none; background:none; font-weight:400; text-decoration:underline; }
-#eng .eng-foot { margin-top:22px; padding-top:8px; border-top:1px solid var(--input-border); color:var(--text-muted); font-size:12px; }
+#eng .eng-foot { margin-top:22px; padding-top:8px; border-top:1px solid var(--input-border); color:color-mix(in srgb, var(--text-muted) 65%, var(--black)); font-size:12px; }
+#eng .msg a:not(.btn):not(.secondary) { color:inherit; text-decoration:underline; }
+#eng .eng-head { justify-content:space-between; padding:10px 18px; border-radius:12px; background:var(--bandeau); }
+#eng .eng-head h2 { color:var(--sur-bleu); font-size:20px; }
+#eng .eng-nav a { padding:6px 14px; border:none; border-radius:8px; background:none; color:var(--sur-bleu); }
+#eng .eng-nav a:hover { background:color-mix(in srgb, var(--sur-bleu) 16%, transparent); }
+#eng .eng-nav a.on { background:var(--carte); color:var(--lien); }
+#eng .eng-nav a:focus-visible { outline:2px solid var(--sur-bleu); outline-offset:2px; }
 @media (max-width:760px) { #eng table { display:block; overflow-x:auto; } }
 </style><div class="eng-head"><h2>Greffe</h2><nav class="eng-nav">';
     foreach ($pages as $key => $p) {

@@ -3,7 +3,7 @@
  * feuilles-zip.php — GREFFE : archive ZIP des feuilles de marque complétées, un PDF par club ou par archer.
  *
  * Construite par petites étapes (lib/scorecards.php) :
- *   POST do=start  (options de la page) → identifiant et nombre de fichiers ;
+ *   POST do=start  (options de la page ; modele=ra : modèle Résult'Arc) → identifiant et nombre de fichiers ;
  *   POST do=step   job=…                → quelques secondes de dessin, avancement ;
  *   POST do=finish job=…                → archive rangée, adresse de téléchargement ;
  *   GET  dl=…                           → téléchargement, puis suppression des fichiers.
@@ -12,6 +12,8 @@
 define('ENG_ACCESS', 'read');
 require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/scorecards.php';
+require_once __DIR__ . '/lib/participants.php';
+require_once __DIR__ . '/lib/marque.php';
 
 /** Secondes de dessin par étape : bien en dessous des limites de temps habituelles. */
 const ENG_SC_STEP_SECONDS = 5;
@@ -61,8 +63,10 @@ if ($do === 'start') {
     $mode  = ($_POST['Mode'] ?? '') === 'archer' ? 'archer' : 'club';
     $files = eng_sc_split(eng_sc_read_cards($opts['sessions']), $mode);
     if (!$files) eng_sc_json(['error' => 1, 'msg' => 'Aucune feuille de marque sur les départs choisis.']);
-    $zipName = 'Feuilles-' . (eng_sc_ascii($_SESSION['TourCode'] ?? '') ?: 'competition') . '-' . ($mode === 'archer' ? 'archers' : 'clubs') . '.zip';
-    $job = eng_sc_job_create(['opts' => $opts, 'dist' => $comp['distances'], 'names' => array_keys($files), 'zip' => $zipName], $files);
+    $ra = ($_POST['modele'] ?? '') === 'ra';
+    if ($ra && !eng_fm_format($ENG_TOUR)['butts']) eng_sc_json(['error' => 1, 'msg' => 'Le modèle Résult\'Arc est prévu pour la salle et le TAE.']);
+    $zipName = 'Feuilles-' . ($ra ? 'ResultArc-' : '') . (eng_sc_ascii($_SESSION['TourCode'] ?? '') ?: 'competition') . '-' . ($mode === 'archer' ? 'archers' : 'clubs') . '.zip';
+    $job = eng_sc_job_create(['ra' => $ra, 'logos' => ($_POST['logos'] ?? '1') !== '0', 'opts' => $opts, 'dist' => $comp['distances'], 'names' => array_keys($files), 'zip' => $zipName], $files);
     if ($job === '') eng_sc_json(['error' => 1, 'msg' => 'Impossible d\'écrire dans le répertoire temporaire du serveur.']);
     eng_sc_json(['error' => 0, 'job' => $job, 'done' => 0, 'total' => count($files)]);
 }
@@ -81,11 +85,13 @@ if ($do === 'step') {
     if ($files === null) eng_sc_json(['error' => 1, 'msg' => 'Archive introuvable : relancez-la.']);
     $dir = eng_sc_job_dir($job) . DIRECTORY_SEPARATOR . 'files' . DIRECTORY_SEPARATOR;
     // Un document réglé une fois puis copié pour chaque fichier (le réglage lit l'en-tête de la compétition).
-    $model = eng_sc_new_pdf($data['opts']);
+    $model  = $data['ra'] ? eng_fm_new_pdf() : eng_sc_new_pdf($data['opts']);
+    $format = $data['ra'] ? eng_fm_format($ENG_TOUR) : null;
     while ($data['next'] < $total && microtime(true) - $started < ENG_SC_STEP_SECONDS) {
         $name = $data['names'][$data['next']];
         $pdf  = clone $model;
-        eng_sc_draw($pdf, $files[$name], (int) $data['dist']);
+        if ($data['ra']) eng_fm_draw_cards($pdf, $ENG_TOUR, $files[$name], $format, $data['logos']);
+        else eng_sc_draw($pdf, $files[$name], (int) $data['dist']);
         $pdf->Output($dir . $name . '.pdf', 'F');
         unset($pdf);
         $data['next']++;

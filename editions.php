@@ -35,10 +35,11 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 #eng {
     /* Couleurs : variables d'IANSEO (Common/Styles/colors.css), redéfinies par le module THEME pour chaque palette
        et pour le mode sombre. */
-    --bleu:var(--header-dark); --sur-bleu:var(--row-main-text); --bleu-fonce:var(--main-text); --bleu-clair:var(--table-background);
-    --bleu-survol:color-mix(in srgb, var(--header-dark) 82%, var(--black)); --lien:var(--thm-link, var(--header-dark));
-    --gris:var(--text-dark); --sous:var(--text-muted); --bord:var(--input-border);
-    --carte:var(--row-background); --champ:var(--text-white); --champ-texte:var(--black);
+    --bleu:var(--header-td, var(--header-dark)); --bandeau:var(--header-background, var(--header-dark));
+    --teinte:color-mix(in srgb, var(--thm-link, var(--header-dark)) 9%, var(--row-background)); --sur-bleu:var(--row-main-text); --bleu-fonce:var(--main-text); --bleu-clair:var(--table-background);
+    --lien:var(--thm-link, var(--header-dark));
+    --gris:var(--text-dark); --sous:color-mix(in srgb, var(--text-muted) 65%, var(--black)); --bord:var(--input-border);
+    --carte:var(--row-background); --champ:var(--row-background); --champ-texte:var(--black);
     max-width:980px; margin:0 auto; color:var(--gris); font-size:13px; }
 #eng .depart { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:0 0 16px; padding:9px 14px;
                background:var(--bleu-clair); border:1px solid var(--bord); border-radius:6px; }
@@ -47,8 +48,9 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 #eng .group h3 { margin:0 0 8px; font-size:14px; color:var(--bleu-fonce); border-bottom:2px solid var(--bleu-clair); padding-bottom:4px; }
 #eng .group h3 small { font-weight:400; color:var(--sous); font-size:12px; margin-left:6px; }
 #eng .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(225px, 1fr)); gap:10px; }
-#eng .card { border:1px solid var(--bord); border-radius:6px; background:var(--carte); padding:10px 12px; margin:0;
+#eng .card { border:1px solid var(--bord); border-radius:12px; background:var(--carte); padding:10px 12px; margin:0;
              display:flex; flex-direction:column; gap:6px; min-width:0; }
+#eng .card > h3:first-of-type { margin:-10px -12px 12px; padding:9px 12px; border-bottom:1px solid var(--bord); border-radius:11px 11px 0 0; background:var(--teinte); }
 #eng .card b { color:var(--bleu-fonce); }
 #eng .card p { margin:0; color:var(--sous); font-size:12px; }
 #eng .card .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:auto; padding-top:2px; }
@@ -57,11 +59,11 @@ include($CFG->DOCUMENT_PATH . 'Common/Templates/head.php');
 #eng .card details > div { display:flex; flex-direction:column; gap:4px; margin-top:4px; }
 #eng .sub { color:var(--sous); font-size:11px; }
 #eng .scope { font-size:11px; color:var(--sous); }
-#eng select { padding:4px 7px; border:1px solid var(--bord); background:var(--champ); color:var(--champ-texte);
-              border-radius:5px; font-size:13px; max-width:100%; }
-#eng button { border-radius:5px; cursor:pointer; padding:4px 12px; font-size:12px; font-weight:600;
-              background:var(--bleu); border:1px solid var(--bleu); color:var(--sur-bleu); }
-#eng button:hover { background:var(--bleu-survol); }
+#eng select { padding:4px 7px; border:2px solid var(--bord); background:var(--champ); color:var(--champ-texte);
+              border-radius:8px; font-size:13px; max-width:100%; }
+#eng button { border-radius:10px; cursor:pointer; padding:4px 12px; font-size:12px; font-weight:700;
+              background:var(--bandeau); border:1px solid var(--bleu); color:var(--sur-bleu); }
+#eng button:hover { opacity:.85; }
 #eng button:disabled { opacity:.5; cursor:default; }
 </style>
 
